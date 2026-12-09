@@ -1,0 +1,390 @@
+/* ============================================================
+   设计令牌
+   ------------------------------------------------------------
+   约定：不写死任何"内容尺寸"。
+   - 宽：全部用 minmax()/clamp()/auto-fill，加传感器/执行器只会换行
+   - 高：只允许 viewport 相关的 100dvh，内容高度一律自适应
+   ============================================================ */
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1b222c; --panel3:#212a35;
+  --line:#2b3644; --line2:#3a4859;
+  --txt:#e6edf3; --txt2:#b9c6d3; --dim:#8b98a5;
+  --ok:#3fb950; --okbg:rgba(63,185,80,.14);
+  --bad:#f85149; --badbg:rgba(248,81,73,.13);
+  --warn:#d29922; --warnbg:rgba(210,153,34,.13);
+  --blue:#58a6ff; --bluebg:rgba(88,166,255,.12);
+  --r:12px; --r-sm:9px;
+  --gap:16px;
+  --topbar-h:auto;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--txt);
+  font:14px/1.55 "Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+  display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;
+  -webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#2f3b49;border-radius:99px}
+::-webkit-scrollbar-track{background:transparent}
+::selection{background:rgba(88,166,255,.3)}
+
+/* ---------------- 顶栏（结构不变） ---------------- */
+.topbar{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  padding:11px 20px;background:var(--panel);border-bottom:1px solid var(--line);
+}
+.topbar h1{font-size:16px;margin:0 6px 0 0;font-weight:700;white-space:nowrap}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  font-size:12px;color:var(--txt2);background:var(--panel3);
+  border:1px solid var(--line);border-radius:99px;padding:4px 11px;
+}
+.pill b{color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
+.pill.hot{border-color:rgba(63,185,80,.55);color:var(--ok)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--bad);display:inline-block}
+.dot.on{background:var(--ok);box-shadow:0 0 7px var(--ok)}
+.spacer{margin-left:auto}
+
+/* ---------------- 开关（高对比，带文字） ---------------- */
+.sw{display:inline-flex;align-items:center;gap:7px;cursor:pointer;user-select:none;
+    font-size:12px;color:var(--dim)}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw .track{position:relative;width:42px;height:22px;flex:none;border-radius:99px;
+    background:#39434f;border:1px solid #4a5765;transition:.18s}
+.sw .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;
+    border-radius:50%;background:#9aa8b6;transition:.18s}
+.sw input:checked + .track{background:#1f7a37;border-color:#3fb950}
+.sw input:checked + .track::after{transform:translateX(20px);background:#fff}
+.sw input:checked ~ .swtxt{color:var(--ok)}
+.sw input:focus-visible + .track{outline:2px solid var(--blue);outline-offset:2px}
+.sw .swtxt{min-width:1.2em;font-weight:600;color:var(--dim)}
+.sw.off .swtxt{color:var(--dim)}
+.sw.busy{opacity:.5;pointer-events:none}
+.sw.dis{opacity:.45;pointer-events:none}
+
+/* ---------------- 外壳：左固定 + 右内容 ---------------- */
+.shell{display:grid;grid-template-columns:clamp(170px,15vw,236px) minmax(0,1fr);
+       min-height:0}
+.side{background:var(--panel);border-right:1px solid var(--line);
+      padding:14px 10px;overflow-y:auto;overflow-x:hidden;
+      display:flex;flex-direction:column}
+.side .grp{margin-bottom:6px}
+.side .grp.bottom{margin-top:auto;padding-top:10px;border-top:1px dashed var(--line)}
+/* ---------------- 车牌识别页 ---------------- */
+.platenum{font:700 28px ui-monospace,Consolas,monospace;letter-spacing:2px;color:var(--txt);
+  background:#0f1620;border:1px solid var(--line2);border-radius:10px;padding:7px 15px;
+  display:inline-block}
+.platepick{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.platepick img{width:min(420px,100%);border-radius:var(--r-sm);border:1px solid var(--line)}
+.navitem{
+  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  background:none;border:none;color:var(--txt2);font:inherit;font-size:13px;
+  padding:9px 11px;border-radius:var(--r-sm);cursor:pointer;transition:.15s;
+}
+.navitem:hover{background:var(--panel3);color:var(--txt)}
+.navitem.on{background:var(--bluebg);color:var(--blue);font-weight:600}
+.navitem .ic{width:15px;text-align:center;flex:none;opacity:.85}
+.navitem .cnt{margin-left:auto;font-size:11px;color:var(--dim);
+              font-variant-numeric:tabular-nums;background:var(--panel2);
+              border-radius:99px;padding:1px 7px}
+.navitem.on .cnt{color:var(--blue)}
+.navsub{padding-left:6px;border-left:1px solid var(--line);margin:2px 0 2px 17px}
+.navsub .navitem{font-size:12.5px;padding:7px 10px}
+.navhead{font-size:11px;letter-spacing:1.1px;color:var(--dim);
+         padding:12px 11px 6px;font-weight:600}
+.navsub-empty{font-size:11.5px;color:var(--dim);padding:6px 10px}
+
+/* ---------------- 内容区 ---------------- */
+.content{min-width:0;overflow-y:auto;padding:18px 20px 40px}
+.viewhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.viewhead h2{margin:0;font-size:15px;font-weight:700;letter-spacing:.4px}
+.viewhead .sub{font-size:12px;color:var(--dim)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+       padding:15px 16px;margin-bottom:var(--gap)}
+.panel > .ttl{display:flex;align-items:center;gap:9px;font-size:12.5px;
+       font-weight:700;letter-spacing:1px;color:var(--txt2);margin:0 0 13px}
+.panel > .ttl::before{content:"";width:3px;height:13px;border-radius:2px;
+       background:linear-gradient(180deg,var(--ok),var(--blue))}
+.panel > .ttl .cnt2{margin-left:auto;font-weight:400;font-size:11.5px;color:var(--dim)}
+
+/* 自动换行的卡片网格：加多少设备都只是换行 */
+.grid{display:grid;gap:12px;
+      grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr))}
+.grid.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+
+/* ---------------- 传感器卡 ---------------- */
+.scard{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);
+       padding:13px 14px;min-width:0}
+.scard h3{margin:0 0 9px;font-size:13.5px;display:flex;align-items:center;gap:8px;
+          flex-wrap:wrap}
+.scard h3 .addr{font:10.5px ui-monospace,Consolas,monospace;color:var(--dim);
+       background:#11171f;border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+/* 协议标签：串口=灰，TCP=蓝 */
+.ptag{font:10px ui-monospace,Consolas,monospace;padding:1px 6px;border-radius:5px;
+      border:1px solid var(--line);color:var(--dim);background:#11171f;white-space:nowrap}
+.ptag.tcp{color:#8ec2ff;border-color:rgba(88,166,255,.5);background:rgba(88,166,255,.12)}
+.scard.tcp{border-color:rgba(88,166,255,.4)}
+.scard h3 .editbtn{margin-left:auto}
+.vals{display:flex;flex-wrap:wrap;gap:8px 22px}
+.val{min-width:0}
+.val .n{font-size:11px;color:var(--dim);letter-spacing:.3px}
+.val .v{font-size:22px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.val .u{font-size:11px;color:var(--dim);font-weight:400;margin-left:2px}
+.fr{margin-top:9px;font:10.5px ui-monospace,Consolas,monospace;color:#6b7c8d;
+    word-break:break-all;line-height:1.5}
+.badmsg{margin-top:9px;font-size:12px;color:#ffb4ae;background:var(--badbg);
+    border:1px solid rgba(248,81,73,.32);border-radius:var(--r-sm);padding:7px 10px}
+.okmsg{margin-top:9px;font-size:12px;color:var(--dim)}
+@media(min-width:560px){
+  .fr{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
+}
+
+/* ---------------- 执行器 ---------------- */
+.actcard{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);
+         padding:11px 13px;display:flex;align-items:center;gap:10px;min-width:0}
+.actcard.on{border-color:rgba(63,185,80,.5);background:linear-gradient(180deg,#152a1d,#1b222c)}
+.actcard .meta{min-width:0;flex:1}
+.actcard .nm{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.actcard .ad{font:10.5px ui-monospace,Consolas,monospace;color:var(--dim);margin-top:2px}
+.led{width:7px;height:7px;border-radius:50%;background:#3f4c5a;display:inline-block;flex:none}
+.actcard.on .led{background:var(--ok);box-shadow:0 0 7px var(--ok)}
+
+/* 门锁：卡片换行放按钮，开锁必须先刷脸 */
+.actcard.lock{flex-wrap:wrap}
+.actcard.lock .doorbtns{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+.actcard.lock .doorinv{display:inline-flex;align-items:center;gap:5px;font-size:11px;
+  color:var(--dim);cursor:pointer;margin-left:auto}
+.actcard.lock .doorinv input{accent-color:var(--blue)}
+.actcard.lock.on .ad b{color:var(--ok);font-family:ui-monospace,Consolas,monospace}
+
+.chrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+       padding:8px 10px;border-radius:var(--r-sm);background:#11171f;
+       border:1px solid var(--line);margin-bottom:8px}
+.chrow .cname{font-size:12.5px;font-weight:600;flex:none;min-width:3.4em}
+.chrow .creg{font:10.5px ui-monospace,Consolas,monospace;color:var(--dim);flex:none}
+.chrow input[type=range]{flex:1 1 120px;min-width:90px;height:4px;-webkit-appearance:none;
+  background:#33404e;border-radius:99px;outline:none}
+.chrow input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;
+  border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px rgba(88,166,255,.2);cursor:pointer}
+
+/* ---------------- 表单控件（统一风格） ---------------- */
+/* 注意：input:not([type]) 必须带上 —— 没写 type 属性的 <input> 匹配不到
+   input[type=text]，会退回浏览器默认的白色底（踩过） */
+input[type=number],input[type=text],input:not([type]),select{
+  background:#1b2430;border:1px solid var(--line2);border-radius:7px;color:var(--txt);
+  padding:5px 8px;font:12.5px ui-monospace,Consolas,monospace;outline:none;
+  transition:.15s;min-width:0;box-sizing:border-box;
+}
+input[type=number]{text-align:right;-moz-appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(88,166,255,.15)}
+select{text-align:left;font-family:inherit}
+/* 表格里的控件一律填满单元格，别把列挤歪 */
+.rtbl input,.rtbl select{width:100%;min-width:0;max-width:100%}
+.num{width:5.6em}
+.num-sm{width:4.2em}
+.btn{cursor:pointer;font:600 12.5px/1 inherit;font-family:inherit;border-radius:8px;
+     padding:8px 13px;border:1px solid var(--line2);background:var(--panel3);
+     color:var(--txt2);transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--blue);color:var(--txt)}
+.btn.on{border-color:rgba(63,185,80,.5);color:var(--ok);background:var(--okbg)}
+.btn.off{color:var(--dim)}
+.btn.del{border-color:rgba(248,81,73,.4);color:#ff9d96;background:var(--badbg)}
+.btn.sm{padding:5px 9px;font-size:11.5px}
+.btn.busy{opacity:.5;pointer-events:none}
+.btnrow{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+
+/* ---------------- 规则链 ---------------- */
+.autobar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+         padding:11px 14px;border-radius:var(--r-sm);border:1px solid var(--line);
+         background:#11171f;margin-bottom:14px}
+.autobar .lab{font-size:12.5px;font-weight:600;color:var(--txt2)}
+.autobar .hint{font-size:11.5px;color:var(--dim)}
+.autobar .divv{width:1px;height:20px;background:var(--line);flex:none}
+
+.fieldtabs{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px}
+.ftab{cursor:pointer;font:600 12px/1 inherit;font-family:inherit;
+      padding:7px 13px;border-radius:99px;border:1px solid var(--line);
+      background:var(--panel3);color:var(--txt2);transition:.15s;white-space:nowrap}
+.ftab:hover{border-color:var(--line2);color:var(--txt)}
+.ftab.on{background:var(--bluebg);border-color:rgba(88,166,255,.55);color:var(--blue)}
+
+.rcard{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--line2);
+       border-radius:var(--r-sm);padding:12px 14px;margin-bottom:10px;min-width:0}
+.rcard.map{border-left-color:var(--blue)}
+.rcard.hit{border-left-color:var(--ok);background:linear-gradient(90deg,#152a1d,#1b222c)}
+.rcard.off{opacity:.55}
+.rhead{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:9px}
+.rname{font-size:12.5px;font-weight:700;color:var(--txt);overflow-wrap:anywhere}
+.tag2{font-size:10.5px;padding:2px 8px;border-radius:5px;border:1px solid var(--line);
+      color:var(--dim);background:var(--panel3);white-space:nowrap}
+.tag2.ok{color:var(--ok);border-color:rgba(63,185,80,.45);background:var(--okbg)}
+.tag2.blue{color:var(--blue);border-color:rgba(88,166,255,.45);background:var(--bluebg)}
+.rline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+       padding:5px 0;font-size:12.5px;color:var(--txt2);min-width:0}
+.rline .lk{flex:none;color:var(--dim);font-size:11.5px;min-width:3.6em}
+/* 关键：一个条件组整体不换行（~ 永远夹在两个框中间），换行只发生在组与组之间 */
+.cond{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none}
+.cond .u{color:var(--dim);font-size:11px}
+.arrow{color:var(--dim);flex:none}
+.rfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+       margin-top:9px;padding-top:9px;border-top:1px solid rgba(43,54,68,.8)}
+.rfoot .grow{margin-left:auto}
+.emptybox{color:var(--dim);text-align:center;padding:22px 10px;font-size:12.5px;
+          border:1px dashed var(--line2);border-radius:var(--r-sm)}
+
+/* 简单表格（规则总览用） */
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
+.rtbl{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+.rtbl th{text-align:left;padding:9px 11px;font-size:11px;color:var(--dim);
+         font-weight:600;background:#11171f;border-bottom:1px solid var(--line);
+         white-space:nowrap}
+.rtbl td{padding:9px 11px;border-bottom:1px solid rgba(43,54,68,.7);
+         overflow-wrap:anywhere;vertical-align:middle}
+.rtbl tr:last-child td{border-bottom:none}
+.rtbl tbody tr:hover{background:rgba(88,166,255,.05)}
+
+/* ---------------- 添加规则 ---------------- */
+.addbox{background:#11171f;border:1px solid var(--line2);border-radius:var(--r);
+        padding:14px 15px}
+/* 添加规则：左条件 / 右目标 */
+.addgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+@media(max-width:1100px){.addgrid{grid-template-columns:minmax(0,1fr)}}
+.addcol{background:#0d1219;border:1px solid var(--line);border-radius:var(--r-sm);
+        padding:10px 11px;min-width:0}
+.addcol .colhead{font-size:12px;font-weight:700;color:var(--txt2);margin-bottom:9px;
+        display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.addcol .colhint{font-weight:400;font-size:11px;color:var(--dim)}
+.crow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 8px;
+      margin-bottom:7px;background:var(--panel2);border:1px solid var(--line);
+      border-radius:8px;min-width:0}
+.crow2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;
+       font-size:11.5px;color:var(--dim);padding-top:2px}
+.jtag{font-size:11.5px;color:var(--blue);background:var(--bluebg);
+      border:1px solid rgba(88,166,255,.4);border-radius:5px;padding:1px 7px;flex:none}
+.chk{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);
+     cursor:pointer;flex:none;user-select:none}
+.chk input{width:auto;min-width:0;accent-color:#3fb950}
+.exprline{margin-top:8px;font-size:11.5px;color:var(--warn);background:var(--warnbg);
+     border:1px solid rgba(210,153,34,.28);border-radius:6px;padding:6px 9px;
+     word-break:break-all}
+.formrow{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:10px;
+         font-size:12.5px;color:var(--txt2);min-width:0}
+.formrow .lab{color:var(--dim);font-size:12px;flex:none;min-width:3.6em}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg button{cursor:pointer;font:600 12px/1 inherit;font-family:inherit;border:none;
+  background:var(--panel3);color:var(--txt2);padding:8px 13px;transition:.15s;white-space:nowrap}
+.seg button + button{border-left:1px solid var(--line2)}
+.seg button.on{background:var(--bluebg);color:var(--blue)}
+.preview{font-size:12px;color:var(--warn);background:var(--warnbg);
+  border:1px solid rgba(210,153,34,.3);border-radius:7px;padding:6px 10px;
+  display:inline-block;margin-top:2px}
+.wip{font-size:10.5px;color:var(--warn);border:1px dashed rgba(210,153,34,.5);
+     border-radius:5px;padding:1px 6px;background:var(--warnbg)}
+
+/* ---------------- 操作记录抽屉 ---------------- */
+.drawer{position:fixed;inset:0;z-index:80;display:none;background:rgba(4,8,12,.6)}
+.drawer.show{display:block}
+.drawer .sheet{position:absolute;right:0;top:0;bottom:0;width:min(560px,100%);
+  background:var(--panel);border-left:1px solid var(--line2);display:flex;
+  flex-direction:column;box-shadow:-20px 0 50px rgba(0,0,0,.5)}
+.drawer .dhead{display:flex;align-items:center;gap:10px;padding:13px 16px;
+  border-bottom:1px solid var(--line);background:var(--panel3)}
+.logfilter{display:flex;gap:6px;flex-wrap:wrap;padding:9px 16px;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.logfilter .ftab{font-size:11.5px;padding:5px 11px}
+.drawer .dbody{flex:1;overflow-y:auto;padding:12px 16px}
+.drawer .x{margin-left:auto;background:none;border:none;color:var(--dim);
+  font-size:20px;line-height:1;cursor:pointer;padding:2px 7px;border-radius:6px}
+.drawer .x:hover{color:var(--txt);background:var(--panel2)}
+.logrow{padding:8px 0;border-bottom:1px solid rgba(43,54,68,.7);font-size:12px;
+        display:flex;gap:9px;align-items:baseline;flex-wrap:wrap}
+.logrow .t{font:11px ui-monospace,Consolas,monospace;color:var(--dim);flex:none}
+.logrow .a{color:var(--txt2);font-weight:600;flex:none}
+.logrow .m{color:var(--txt2);min-width:0;overflow-wrap:anywhere}
+
+/* ---------------- 对话框（设备配置） ---------------- */
+.mask{position:fixed;inset:0;z-index:85;display:none;background:rgba(4,8,12,.72);
+      padding:20px;align-items:center;justify-content:center}
+.mask.show{display:flex}
+.dialog{width:min(1180px,100%);max-height:90dvh;display:flex;flex-direction:column;
+        background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);
+        box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden}
+.dialog .dhead{display:flex;align-items:center;gap:10px;padding:13px 16px;
+        border-bottom:1px solid var(--line);background:var(--panel3);flex-wrap:wrap}
+.dialog .dhead .hint{font-size:11.5px;color:var(--dim)}
+.dialog .x{margin-left:auto;background:none;border:none;color:var(--dim);
+        font-size:20px;line-height:1;cursor:pointer;padding:2px 7px;border-radius:6px}
+.dialog .x:hover{color:var(--txt);background:var(--panel2)}
+.dialog .dbody{flex:1;overflow:auto;padding:14px 16px}
+.dialog .dfoot{display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+        padding:11px 16px;border-top:1px solid var(--line);background:var(--panel3)}
+.dialog .dfoot .hint{margin-right:auto;font-size:11.5px;color:var(--dim)}
+/* 设备配置：紧凑列表（一台一行），点开才展开字段 */
+.cfgcards{display:flex;flex-direction:column;gap:8px}
+.devrow{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);
+        overflow:hidden}
+.devrow.tcp{border-color:rgba(88,166,255,.35)}
+.devrow.open{border-color:rgba(88,166,255,.6);background:rgba(88,166,255,.04)}
+.dr-head{display:flex;align-items:center;gap:9px;padding:9px 11px;cursor:pointer;
+         flex-wrap:wrap;transition:.15s}
+.dr-head:hover{background:rgba(88,166,255,.07)}
+.dr-head b{font-size:13px}
+.dr-head .dc-name{font:11px ui-monospace,Consolas,monospace;color:var(--dim)}
+.dr-head .dr-info{font:10.5px ui-monospace,Consolas,monospace;color:#93a4b5}
+.dr-acts{margin-left:auto;display:flex;gap:6px}
+.dr-body{padding:11px 11px 12px;border-top:1px solid var(--line)}
+.dc-tag{font:10.5px ui-monospace,Consolas,monospace;padding:1px 7px;border-radius:5px;
+        background:#11171f;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.dc-tag.tcp{color:#8ec2ff;border-color:rgba(88,166,255,.5);background:rgba(88,166,255,.12)}
+.dc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));
+         gap:8px 10px}
+.dc-f{display:flex;flex-direction:column;gap:3px;min-width:0}
+.dc-f>span{font-size:10.5px;color:var(--dim);letter-spacing:.2px}
+.dc-f input,.dc-f select{width:100%;min-width:0}
+.dc-f.wide{grid-column:span 2}
+.scanout{display:none;margin-top:10px;padding:9px 11px;border-radius:var(--r-sm);
+        font:11.5px ui-monospace,Consolas,monospace;color:#9db4c8;background:#0f151d;
+        border:1px solid var(--line);max-height:170px;overflow:auto;white-space:pre-wrap}
+.scanout.show{display:block}
+.errbox{display:none;margin-top:10px;font-size:12.5px;color:#ffb4ae;
+        background:var(--badbg);border:1px solid rgba(248,81,73,.35);
+        border-radius:var(--r-sm);padding:8px 11px}
+.errbox.show{display:block}
+
+/* ---------------- toast ---------------- */
+#toast{position:fixed;right:20px;bottom:20px;z-index:90;padding:10px 16px;
+  border-radius:9px;background:var(--panel3);border:1px solid var(--line2);
+  color:var(--txt);font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(8px);transition:.22s;pointer-events:none;max-width:min(380px,88vw)}
+#toast.show{opacity:1;transform:none}
+#toast.bad{border-color:rgba(248,81,73,.55);color:#ffb4ae}
+
+/* ---------------- 窄屏：左侧栏变横条 ---------------- */
+@media(max-width:860px){
+  .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .side{border-right:none;border-bottom:1px solid var(--line);
+        padding:8px 10px;overflow:visible;display:flex;flex-wrap:wrap;gap:6px}
+  .side .grp{margin:0}
+  .navhead{display:none}
+  .navsub{margin:0;border-left:none;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .navitem{padding:7px 11px}
+  .navitem .cnt{display:none}
+}
+/* ---------------- 人脸验证弹窗 ---------------- */
+.facemask{position:fixed;inset:0;z-index:999;display:none;align-items:center;
+          justify-content:center;background:rgba(20,26,34,.55)}
+.facemask.show{display:flex}
+.facecard{width:360px;max-width:92vw;background:var(--panel);border:1px solid var(--line);
+          border-radius:16px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.facecard h3{font-size:15px;margin-bottom:6px}
+.facecard .fsub{font-size:12px;color:var(--dim);line-height:1.7;margin-bottom:10px}
+.facecard .fbig{font-size:30px;font-weight:700;color:var(--blue);text-align:center;margin:6px 0}
+.facecard img{width:100%;border-radius:10px;border:1px solid var(--line);margin:8px 0}
+.facecard .frow{display:flex;gap:8px;margin-top:10px}
+.facecard .frow .btn{flex:1;justify-content:center}
+.facecard input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;
+               background:var(--panel3);color:var(--txt);font:inherit;font-size:13px;margin-top:10px}

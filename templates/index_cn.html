@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎀 温室小环境控制台</title>
+<style>
+/* ============================================================
+   粉色马卡龙 · 便签墙版
+   排版思路：居中 Hero + 多列自流便签墙（masonry）+ 底部悬浮 Dock
+   ============================================================ */
+:root{
+  --bg:#fbf5f9;
+  --txt:#4a3b43;
+  --dim:#a48c99;
+  --pink:#ff8eb3;
+  --pink-deep:#e65c8c;
+  --pink-light:#ffeef5;
+  --pink-mid:#ffd6e6;
+  --line:rgba(255,142,179,.28);
+
+  /* 马卡龙色系 */
+  --mint:#e3f9f6;  --mint-txt:#2e9c8a;
+  --lav:#f4eaff;   --lav-txt:#8663c6;
+  --lemon:#fffbec; --lemon-txt:#d6a028;
+  --peach:#fff2ea; --peach-txt:#e67a4a;
+
+  --ok:#2ecc71; --bad:#ff5c7a;
+  --shadow:0 10px 26px rgba(255,142,179,.16);
+  --shadow-lg:0 18px 44px rgba(255,142,179,.24);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  color:var(--txt);min-height:100vh;
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(circle at 8% 4%, rgba(255,225,238,.85) 0%, transparent 42%),
+    radial-gradient(circle at 92% 12%, rgba(238,224,255,.75) 0%, transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(227,249,246,.8) 0%, transparent 45%);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#ffcce0;border-radius:999px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------------- Hero（不是横条，是居中的一块） ---------------- */
+.hero{
+  text-align:center;padding:34px 20px 6px;position:relative;
+}
+.hero .crown{
+  font-size:13px;letter-spacing:4px;color:var(--pink);
+  font-weight:700;text-transform:uppercase;
+}
+.hero h1{
+  margin:8px 0 4px;font-size:30px;font-weight:800;color:var(--pink-deep);
+  letter-spacing:2px;text-shadow:0 2px 0 #fff, 0 6px 16px rgba(255,142,179,.35);
+}
+.hero .sub{font-size:12.5px;color:var(--dim);font-weight:600;letter-spacing:.5px}
+.hero .pills{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pill{
+  font-size:12px;color:var(--pink-deep);background:rgba(255,255,255,.9);
+  border:1px dashed var(--line);border-radius:999px;padding:6px 15px;
+  display:inline-flex;align-items:center;gap:6px;font-weight:700;
+  box-shadow:0 3px 10px rgba(255,142,179,.10);
+}
+.pill b{color:var(--pink-deep);font-variant-numeric:tabular-nums}
+.pill.hot{border-color:var(--pink);background:var(--pink-light)}
+.dot{width:8px;height:8px;border-radius:50%;background:#ffb8cd;transition:.3s}
+.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+
+#offline-bar{
+  display:none;margin:16px auto 0;max-width:640px;padding:11px 18px;font-size:12.5px;
+  border-radius:14px;border:1px dashed rgba(255,92,122,.55);
+  background:rgba(255,92,122,.08);color:#d94861;text-align:center;font-weight:700;
+}
+#offline-bar.show{display:block}
+#main.stale .wall{opacity:.45;filter:saturate(.6);pointer-events:none;transition:.3s}
+
+/* ---------------- 便签墙：多列自流 ---------------- */
+.wall{
+  columns:330px;column-gap:18px;
+  max-width:1420px;margin:0 auto;padding:22px 22px 120px;
+}
+.card{
+  break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;
+  position:relative;overflow:hidden;
+  background:#fff;border:1.5px dashed var(--line);border-radius:20px;
+  padding:18px 17px 16px;margin:0 0 18px;
+  box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s;
+}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+/* 顶部小丝带 */
+.card::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:6px;
+  background:var(--ribbon,var(--pink));
+}
+.card.mint{--ribbon:var(--mint-txt)}
+.card.lav{--ribbon:var(--lav-txt)}
+.card.lemon{--ribbon:var(--lemon-txt)}
+.card.peach{--ribbon:var(--peach-txt)}
+.card.pinky{--ribbon:var(--pink)}
+
+.card > h2{
+  margin:4px 0 14px;font-size:14.5px;font-weight:800;color:var(--pink-deep);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;letter-spacing:.4px;
+}
+.card > h2 .addr{
+  font:10.5px ui-monospace,Consolas,monospace;font-weight:600;color:var(--dim);
+  background:var(--pink-light);border-radius:8px;padding:2px 7px;
+}
+.card .note{font-size:11.5px;color:var(--dim);font-weight:600}
+
+/* 传感器数值块 */
+.s-vals{display:flex;flex-wrap:wrap;gap:9px}
+.s-val{
+  flex:1 1 88px;min-width:88px;background:var(--pink-light);border-radius:14px;
+  padding:9px 10px 8px;text-align:center;
+}
+.s-val .k{display:block;font-size:11px;color:var(--dim);font-weight:700;margin-bottom:2px}
+.s-val .v{font-size:23px;font-weight:800;color:var(--pink-deep);line-height:1.1;
+          font-variant-numeric:tabular-nums}
+.s-val .u{font-size:11px;color:var(--dim);font-weight:700;margin-left:2px}
+.s-frm{
+  margin-top:11px;font:10.5px ui-monospace,Consolas,monospace;color:#b9a6b1;
+  word-break:break-all;background:#fdf7fa;border-radius:10px;padding:7px 9px;
+}
+.s-err{
+  margin-top:10px;font-size:12px;color:#d94861;background:#fff0f3;
+  border:1px dashed rgba(255,92,122,.45);border-radius:10px;padding:8px 10px;font-weight:600;
+}
+.card.off{opacity:.62;filter:grayscale(.25)}
+.card.off::before{background:#e3ccd8}
+
+/* DO 开关行 */
+.do-row{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;margin-bottom:9px;
+  background:#fdf7fa;border-radius:14px;border:1px dashed rgba(255,142,179,.22);
+  transition:.18s;
+}
+.do-row:last-child{margin-bottom:0}
+.do-row.on{background:var(--pink-light);border-style:solid;border-color:var(--pink-mid)}
+.do-row .nm{font-size:13px;font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
+.do-row .sub{font:10px ui-monospace,Consolas,monospace;color:var(--dim);display:block;margin-top:2px}
+.do-row .st{font-size:11px;color:var(--dim);font-weight:700;flex:none}
+.do-row.on .st{color:var(--ok)}
+.led{width:7px;height:7px;border-radius:50%;background:#e6d3dd;display:inline-block;flex:none}
+.do-row.on .led{background:var(--ok);box-shadow:0 0 7px var(--ok)}
+
+/* 粉色胶囊开关 */
+.sw{position:relative;width:46px;height:25px;flex:none;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw span{
+  position:absolute;inset:0;background:#f0dfe8;border-radius:999px;
+  border:1px solid #eccfdd;transition:.2s;
+}
+.sw span::after{
+  content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 6px rgba(230,92,140,.28);transition:.2s;
+}
+.sw input:checked + span{background:linear-gradient(180deg,#ffa9c6,#ff85ac);border-color:var(--pink)}
+.sw input:checked + span::after{transform:translateX(21px)}
+.sw.busy{opacity:.45;pointer-events:none}
+
+/* 可调设备（灯带）通道行 */
+.ch-row{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:9px 10px;margin-bottom:9px;background:#fdf7fa;
+  border-radius:14px;border:1px dashed rgba(255,142,179,.22);
+}
+.ch-row .cname{font-size:12.5px;font-weight:800;color:var(--pink-deep);min-width:3em}
+.ch-row .creg{font:10px ui-monospace,Consolas,monospace;color:var(--dim)}
+input[type=range]{
+  flex:1 1 90px;min-width:70px;height:5px;-webkit-appearance:none;outline:none;
+  background:linear-gradient(90deg,#ffd6e6,#ffeef5);border-radius:999px;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff 0%,#ff9dbe 55%,#f0799f 100%);
+  box-shadow:0 2px 7px rgba(230,92,140,.4);cursor:pointer;
+}
+/* input:not([type]) 必须带上：没写 type 的 <input> 匹配不到 input[type=text] */
+input[type=number],input[type=text],input:not([type]),select{
+  background:#fff;border:1.5px solid var(--pink-mid);border-radius:11px;
+  color:var(--txt);padding:6px 9px;font:12.5px ui-monospace,Consolas,monospace;
+  outline:none;transition:.18s;min-width:0;font-weight:600;box-sizing:border-box;
+}
+input[type=number]{width:4.8em;text-align:right;-moz-appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input:focus,select:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(255,142,179,.18)}
+select{font-family:inherit}
+
+/* 按钮：糖果感 */
+.btn{
+  cursor:pointer;font:800 12.5px/1 inherit;font-family:inherit;border-radius:999px;
+  padding:9px 16px;border:1.5px solid var(--pink-mid);background:#fff;
+  color:var(--pink-deep);transition:.16s;white-space:nowrap;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(255,142,179,.28)}
+.btn.on{background:linear-gradient(180deg,#ffb3cc,#ff8eb3);color:#fff;border-color:var(--pink)}
+.btn.off{background:#fff;color:var(--dim);border-color:#eedde7}
+.btn.del{background:#fff0f3;color:#d94861;border-color:rgba(255,92,122,.4)}
+.btn.sm{padding:6px 11px;font-size:11.5px}
+.btn.busy{opacity:.5;pointer-events:none}
+.btnrow{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+
+/* 时间线小日记 */
+.tl{position:relative;padding-left:16px}
+.tl::before{
+  content:"";position:absolute;left:5px;top:6px;bottom:6px;
+  border-left:2px dashed var(--pink-mid);
+}
+.tl-item{position:relative;margin-bottom:13px}
+.tl-item:last-child{margin-bottom:0}
+.tl-item::before{
+  content:"";position:absolute;left:-16px;top:5px;width:9px;height:9px;border-radius:50%;
+  background:#fff;border:2px solid var(--pink);
+}
+.tl-time{font:10.5px ui-monospace,Consolas,monospace;color:var(--dim);margin-bottom:4px}
+.tl-bub{
+  background:var(--pink-light);border-radius:13px;padding:9px 11px;
+  border:1px dashed rgba(255,142,179,.3);
+}
+.tl-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;font-weight:800}
+.tl-tag{font-size:10px;padding:2px 8px;border-radius:999px;background:#fff;color:var(--dim);font-weight:800}
+.tl-tag.ok{color:#1f9e5a;background:#e8fbef}
+.tl-tag.bad{color:#d94861;background:#ffe6eb}
+.tl-desc{font-size:11.5px;color:var(--txt);margin-top:4px;overflow-wrap:anywhere}
+.tl-frm{font:10px ui-monospace,Consolas,monospace;color:#b9a6b1;margin-top:5px;word-break:break-all}
+
+/* 心跳 */
+.frmline{font:12px ui-monospace,Consolas,monospace;color:var(--txt);word-break:break-all;
+         background:var(--pink-light);border-radius:12px;padding:9px 11px}
+.frmbits{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.bitpill{
+  font-size:11px;padding:4px 11px;border-radius:999px;background:#fdf7fa;
+  border:1px dashed rgba(255,142,179,.3);color:var(--dim);font-weight:700;
+}
+.bitpill.on{background:var(--pink-light);color:var(--pink-deep);border-style:solid;border-color:var(--pink)}
+
+/* 小账本 */
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--pink-light);border-radius:15px;padding:11px 8px;text-align:center}
+.stat .v{font-size:21px;font-weight:800;color:var(--pink-deep);font-variant-numeric:tabular-nums}
+.stat .k{font-size:11px;color:var(--dim);font-weight:700;margin-top:2px}
+
+/* 底部悬浮 Dock */
+.dock{
+  position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;
+  display:flex;align-items:center;gap:9px;padding:10px 14px;border-radius:999px;
+  background:rgba(255,255,255,.94);border:1.5px dashed var(--line);
+  box-shadow:0 16px 40px rgba(255,142,179,.30);backdrop-filter:blur(12px);
+  max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center;
+}
+.dock .sep{width:1px;height:22px;background:var(--line);flex:none}
+
+/* toast */
+#toast{
+  position:fixed;left:50%;bottom:86px;transform:translate(-50%,10px);z-index:80;
+  padding:11px 20px;border-radius:999px;background:#fff;border:1.5px dashed var(--line);
+  color:var(--pink-deep);font-size:12.5px;font-weight:800;
+  box-shadow:0 12px 30px rgba(255,142,179,.3);opacity:0;pointer-events:none;
+  transition:.24s;max-width:88vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.bad{border-color:rgba(255,92,122,.5);color:#d94861}
+
+/* 设备配置弹窗 */
+.mask{position:fixed;inset:0;z-index:70;display:none;padding:20px;
+      background:rgba(74,59,67,.28);backdrop-filter:blur(4px);
+      align-items:center;justify-content:center}
+.mask.show{display:flex}
+.dialog{
+  width:min(1080px,100%);max-height:88vh;display:flex;flex-direction:column;
+  background:#fff;border:2px dashed var(--pink-mid);border-radius:22px;
+  box-shadow:var(--shadow-lg);overflow:hidden;
+}
+.dlghd{display:flex;align-items:center;gap:10px;padding:15px 18px;
+       background:var(--pink-light);border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.dlghd b{font-size:14px;color:var(--pink-deep);font-weight:800}
+.dlghd .hint{font-size:11.5px;color:var(--dim);font-weight:600}
+.dlghd .x{margin-left:auto;background:none;border:none;color:var(--dim);font-size:22px;
+          line-height:1;cursor:pointer;padding:0 6px;border-radius:8px}
+.dlghd .x:hover{color:var(--pink-deep);background:#fff}
+.dlgbd{flex:1;overflow:auto;padding:16px 18px}
+.dlgft{display:flex;align-items:center;gap:9px;padding:13px 18px;flex-wrap:wrap;
+       background:var(--pink-light);border-top:1px dashed var(--line)}
+.dlgft .bk{margin-right:auto;font-size:11.5px;color:var(--dim);font-weight:600}
+.tblwrap{overflow-x:auto;border:1.5px dashed var(--line);border-radius:14px}
+.cfgtbl{width:auto;min-width:100%;border-collapse:collapse;font-size:12px}
+.cfgtbl th{text-align:left;padding:8px 10px;font-size:11px;color:var(--pink-deep);
+           background:var(--pink-light);font-weight:800;white-space:nowrap}
+.cfgtbl td{padding:6px 9px;border-top:1px dashed rgba(255,142,179,.22);white-space:nowrap}
+.cfgtbl input,.cfgtbl select{width:100%;min-width:56px}
+.rowline{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:14px;
+         font-size:12.5px;color:var(--dim);font-weight:700}
+.rowline label{display:flex;align-items:center;gap:6px}
+.errbox{display:none;margin-top:12px;font-size:12.5px;color:#d94861;font-weight:700;
+        background:#fff0f3;border:1px dashed rgba(255,92,122,.45);border-radius:12px;padding:10px 12px}
+.errbox.show{display:block}
+
+/* ============================================================
+   规则链（马卡龙版）
+   ============================================================ */
+.chain-sec{max-width:1420px;margin:0 auto 130px;padding:0 22px}
+.chain-box{
+  background:rgba(255,255,255,.92);border:1.5px dashed var(--line);border-radius:24px;
+  padding:20px 20px 18px;box-shadow:var(--shadow);
+}
+.chain-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.chain-hd h2{margin:0;font-size:16px;font-weight:800;color:var(--pink-deep);letter-spacing:.5px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 15px}
+.chip{
+  cursor:pointer;font:800 12px/1 inherit;font-family:inherit;padding:8px 14px;
+  border-radius:999px;border:1.5px dashed var(--pink-mid);background:#fff;
+  color:var(--dim);transition:.16s;white-space:nowrap;
+}
+.chip:hover{border-color:var(--pink);color:var(--pink-deep)}
+.chip.on{background:linear-gradient(180deg,#ffb3cc,#ff8eb3);color:#fff;
+         border-style:solid;border-color:var(--pink);box-shadow:0 5px 14px rgba(255,142,179,.35)}
+.autobar2{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;
+  border-radius:16px;background:var(--pink-light);border:1.5px dashed var(--line);
+  margin-bottom:15px;font-size:12.5px;font-weight:800;
+}
+.autobar2 .lab{color:var(--pink-deep)}
+.autobar2 .sep{width:1px;height:20px;background:var(--line);flex:none}
+.rules-grid{display:grid;gap:13px;
+            grid-template-columns:repeat(auto-fill,minmax(min(100%,345px),1fr))}
+.rule-note{
+  background:#fdf7fa;border:1.5px dashed rgba(255,142,179,.32);border-radius:18px;
+  padding:13px 14px;min-width:0;transition:.18s;
+}
+.rule-note.hit{background:var(--pink-light);border-style:solid;border-color:var(--pink)}
+.rule-note.off{opacity:.6}
+.rn{font-size:13px;font-weight:800;color:var(--pink-deep);overflow-wrap:anywhere}
+.rl{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:12px;
+    color:var(--txt);padding:3px 0;min-width:0}
+.rl .k{color:var(--dim);font-weight:800;min-width:2.6em;font-size:11px;flex:none}
+.cond{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.cond .u{color:var(--dim);font-size:11px}
+.rfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+       margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,142,179,.28)}
+.rfoot .grow{margin-left:auto}
+.tag2{font-size:10px;padding:2px 9px;border-radius:999px;background:#fff;
+      border:1px dashed var(--pink-mid);color:var(--dim);font-weight:800;white-space:nowrap}
+.tag2.ok{background:#e8fbef;color:#1f9e5a;border-style:solid;border-color:#a9e8c2}
+.tag2.blue{background:var(--lav);color:var(--lav-txt);border-style:solid;border-color:#dcc9f7}
+.sw.dis{opacity:.45;pointer-events:none}
+
+/* 规则弹窗里的两栏编辑器 */
+.addgrid{display:grid;gap:13px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+@media(max-width:960px){.addgrid{grid-template-columns:minmax(0,1fr)}}
+.addcol{background:#fdf7fa;border:1.5px dashed rgba(255,142,179,.3);
+        border-radius:16px;padding:11px 12px;min-width:0}
+.addcol .colhead{font-size:12px;font-weight:800;color:var(--pink-deep);
+        margin-bottom:9px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.crow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 9px;
+      margin-bottom:8px;background:#fff;border:1.5px dashed var(--pink-mid);
+      border-radius:14px;min-width:0}
+.crow2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;
+       font-size:11.5px;color:var(--dim);padding-top:2px}
+.jtag{font-size:11.5px;color:#fff;background:var(--pink);border-radius:8px;
+      padding:2px 8px;flex:none;font-weight:800}
+.chk{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;
+     color:var(--dim);cursor:pointer;flex:none;font-weight:800;user-select:none}
+.chk input{accent-color:#ff8eb3}
+.exprline{margin-top:9px;font-size:11.5px;color:var(--lemon-txt);font-weight:700;
+     background:var(--lemon);border:1px dashed rgba(214,160,40,.4);
+     border-radius:12px;padding:8px 10px;word-break:break-all}
+
+/* 右侧操作日记抽屉 */
+.logmask{
+  position:fixed;inset:0;z-index:60;background:rgba(74,59,67,.20);
+  backdrop-filter:blur(2px);display:none;
+}
+.logmask.show{display:block}
+.log-drawer{
+  position:fixed;top:0;right:0;bottom:0;width:min(440px,92vw);z-index:65;
+  display:flex;flex-direction:column;
+  background:rgba(255,255,255,.98);border-left:2px dashed var(--pink-mid);
+  box-shadow:-18px 0 44px rgba(255,142,179,.3);
+  transform:translateX(106%);transition:transform .28s ease;
+}
+.log-drawer.show{transform:none}
+.log-drawer .lhead{
+  display:flex;align-items:center;gap:9px;padding:15px 16px;flex-wrap:wrap;
+  background:var(--pink-light);border-bottom:1px dashed var(--line);
+}
+.log-drawer .lhead b{font-size:14px;color:var(--pink-deep);font-weight:800}
+.log-drawer .lhead .note{font-size:11px;color:var(--dim);font-weight:600}
+.log-drawer .lhead .x{
+  margin-left:auto;background:none;border:none;color:var(--dim);font-size:22px;
+  line-height:1;cursor:pointer;padding:0 6px;border-radius:8px;
+}
+.log-drawer .lhead .x:hover{color:var(--pink-deep);background:#fff}
+.log-drawer .lbody{flex:1;overflow-y:auto;padding:15px 16px 26px}
+
+@media(max-width:620px){
+  .hero h1{font-size:23px}
+  .wall{columns:1;padding:16px 14px 130px}
+  .dock{bottom:12px;gap:7px;padding:9px 11px}
+}
+</style>
+</head>
+<body>
+<div id="offline-bar">⚠ 连不上后台服务 —— 数据已停止更新，正在自动重试… <span id="offline-time"></span></div>
+
+<header class="hero">
+  <div class="crown">🎀 greenhouse</div>
+  <h1>温室小环境控制台</h1>
+  <div class="sub">土壤 · 光照 · 气体 · 执行器，一张便签墙看清</div>
+  <div class="pills">
+    <span class="pill"><span id="dot" class="dot"></span><span id="conn">连接中…</span></span>
+    <span class="pill">📡 {{ port }} @ {{ baud }}</span>
+    <span class="pill">⏱️ 每 {{ interval }} 秒采一次</span>
+    <span class="pill" id="pill-do">⚡ 运行中 <b id="do-sum">0/0</b></span>
+    <span class="pill" id="pill-src">🗂 数据源 <b id="src">--</b></span>
+    <span class="pill">🕒 最后更新 <b id="ts">--:--:--</b></span>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wall" id="wall">
+    <!-- 传感器便签由 JS 插到最前面，这里先留占位 -->
+    <div id="sensor-slot"></div>
+
+    {% if reg_devices %}
+      {% for d in reg_devices %}
+      <div class="card pinky">
+        <h2>💡 {{ d.display_name }}
+          <span class="addr">0x{{ '%02X'|format(d.slave_addr) }} · reg {{ d.reg_addr }}~{{ d.reg_addr + d.reg_count - 1 }}</span>
+        </h2>
+        {% if d.enable_reg is defined %}
+        <div class="ch-row" style="background:var(--pink-light)">
+          <span class="cname">总开关</span>
+          <span class="creg">reg {{ d.enable_reg }}</span>
+          <span id="en-{{ d.device_name }}" class="note">—</span>
+          <button class="btn sm on" onclick="setEnable('{{ d.device_name }}', true)">开</button>
+          <button class="btn sm off" onclick="setEnable('{{ d.device_name }}', false)">关</button>
+        </div>
+        {% endif %}
+        {% for name in d.write_channels %}
+        <div class="ch-row">
+          <span class="cname">{{ name }}</span>
+          <span class="creg">reg {{ d.reg_addr + loop.index0 }}</span>
+          <input type="range" id="rs-{{ d.device_name }}-{{ loop.index0 }}"
+                 min="{{ d.write_range[0] }}" max="{{ d.write_range[1] }}" value="0"
+                 oninput="regInput('{{ d.device_name }}', {{ loop.index0 }}, this)">
+          <input type="number" id="ri-{{ d.device_name }}-{{ loop.index0 }}"
+                 min="{{ d.write_range[0] }}" max="{{ d.write_range[1] }}" value="0"
+                 oninput="regInput('{{ d.device_name }}', {{ loop.index0 }}, this)">
+          <button class="btn sm on" onclick="sendReg('{{ d.device_name }}', {{ loop.index0 }})">发送</button>
+        </div>
+        {% endfor %}
+        <div class="btnrow" style="margin-top:12px">
+          <button class="btn sm on" style="flex:1" onclick="sendRegAll('{{ d.device_name }}', {{ d.write_range[1] }})">✨ 全部全亮</button>
+          <button class="btn sm off" style="flex:1" onclick="sendRegAll('{{ d.device_name }}', 0)">💤 全部关闭</button>
+        </div>
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="card mint">
+      <h2>🎛️ 执行器开关 <span class="addr">ADAM-4150</span></h2>
+      {% for ch, name in do_channels %}
+      <div class="do-row" id="do-{{ ch }}">
+        <span class="led"></span>
+        <div class="nm">{{ name }}<span class="sub">DO{{ ch }} · 线圈 0x{{ '%02X'|format(do_base + ch) }}</span></div>
+        <span class="st">已停止</span>
+        <label class="sw" id="sw-{{ ch }}">
+          <input type="checkbox" onchange="toggle({{ ch }}, this)">
+          <span></span>
+        </label>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="card lav">
+      <h2>📡 设备心跳 <span class="addr">功能码 01</span></h2>
+      <div class="frmline" id="status-frame">等待首轮心跳…</div>
+      <div class="frmbits" id="status-bits"></div>
+    </div>
+
+    <div class="card lemon">
+      <h2>📊 运行小账本</h2>
+      <div class="stats">
+        <div class="stat"><div class="v" id="rounds">0</div><div class="k">采集轮次</div></div>
+        <div class="stat"><div class="v" id="okrounds">0</div><div class="k">全部成功</div></div>
+        <div class="stat"><div class="v" id="stale">0</div><div class="k">丢帧</div></div>
+        <div class="stat"><div class="v" id="crc">0</div><div class="k">CRC 错误</div></div>
+      </div>
+      <div class="s-frm" style="margin-top:12px">
+        {{ app_version }} · TX <b id="tx">0</b> B · RX <b id="rx">0</b> B · 启动于 {{ started }}
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ 规则链 ============ -->
+<section class="chain-sec">
+  <div class="chain-box">
+    <div class="chain-hd">
+      <h2>🔗 规则链</h2>
+      <span class="note">一个传感器的多个条件（且 / 或 / 非）→ 同时控制多个执行器 / 寄存器</span>
+      <button class="btn sm on" style="margin-left:auto" onclick="saveEdits()">💾 保存改动的阈值</button>
+      <button class="btn sm on" id="btn-new-rule" onclick="openRuleDlg()">➕ 新建规则</button>
+    </div>
+    <div class="autobar2" id="chain-auto"></div>
+    <div class="chips" id="chain-chips"></div>
+    <div class="rules-grid" id="chain-rules"></div>
+  </div>
+</section>
+
+<!-- ============ TCP 监控 ============ -->
+<section class="chain-sec" style="margin-bottom:130px">
+  <div class="chain-box">
+    <div class="chain-hd">
+      <h2>🌐 TCP 监控</h2>
+      <span class="note">Modbus TCP 只读 · 不写任何寄存器</span>
+      <span class="tag2" id="tcp-status" style="margin-left:auto">还没读过</span>
+    </div>
+    <div class="rowline">
+      <label>IP <input id="tcp-host" style="width:140px"></label>
+      <label>端口 <input id="tcp-port" type="number" style="width:76px"></label>
+      <label>从站号 <input id="tcp-unit" type="number" style="width:66px"></label>
+      <label>刷新 <input id="tcp-period" type="number" style="width:66px"> 秒</label>
+    </div>
+    <div class="rowline" style="margin-bottom:12px">
+      <button class="btn sm on" onclick="tcpRead(true)">📥 立即读取</button>
+      <button class="btn sm" id="tcp-auto" onclick="tcpToggleAuto()">▶ 自动刷新</button>
+      <span class="note">功能码 1=读线圈、3=读保持寄存器；改完参数点「立即读取」生效</span>
+    </div>
+    <div class="tblwrap">
+      <table class="cfgtbl">
+        <thead><tr>
+          <th style="width:34px">#</th><th style="width:180px">名称</th>
+          <th style="width:104px">功能码</th><th style="width:88px">地址</th>
+          <th style="width:78px">数量</th><th style="width:110px">值</th>
+          <th>应答帧</th><th style="width:70px">操作</th>
+        </tr></thead>
+        <tbody id="tcp-rows"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 底部悬浮 Dock -->
+<div class="dock">
+  <button class="btn on" id="btn-all-on" onclick="allSet(true)">✨ 全部开启</button>
+  <button class="btn off" id="btn-all-off" onclick="allSet(false)">💤 全部关闭</button>
+  <span class="sep"></span>
+  <button class="btn" id="btn-log" onclick="openLog()">📝 操作日记 <b id="log-count">0</b></button>
+  <button class="btn" id="btn-reopen" onclick="reopenSerial()">⟳ 重连串口</button>
+  <button class="btn" onclick="openCfg()">⚙ 小设置</button>
+</div>
+
+<!-- 右侧操作日记抽屉 -->
+<div class="logmask" id="logMask" onclick="closeLog()"></div>
+<aside class="log-drawer" id="logDrawer">
+  <div class="lhead">
+    <b>📝 操作小日记</b>
+    <span class="note" id="log-tip">最近 20 条 · 完整记录见 action_log.csv</span>
+    <button class="x" onclick="closeLog()">×</button>
+  </div>
+  <div class="lbody">
+    <div class="tl" id="log-timeline">
+      <div class="tl-item" style="color:var(--dim);font-size:12.5px">还没有记录哦~</div>
+    </div>
+  </div>
+</aside>
+
+<div id="toast"></div>
+
+<!-- ============ 新建规则弹窗 ============ -->
+<div class="mask" id="ruleMask" onclick="if(event.target===this)closeRuleDlg()">
+  <div class="dialog">
+    <div class="dlghd">
+      <b>➕ 新建规则</b>
+      <span class="hint" id="rule-sub"></span>
+      <button class="x" onclick="closeRuleDlg()">×</button>
+    </div>
+    <div class="dlgbd">
+      <div class="rowline">
+        <label>方式 <select id="nr-mode" onchange="setRuleMode()">
+          <option value="threshold">阈值开关</option>
+          <option value="map">线性映射</option></select></label>
+        <label>规则名 <input id="nr-name" placeholder="不填自动起名" style="width:210px"></label>
+      </div>
+      <div id="nr-threshold">
+        <div class="addgrid">
+          <div class="addcol">
+            <div class="colhead">触发条件
+              <span class="note">行首选 且/或，"非"=取反；先算且再算或；字段可跨传感器</span></div>
+            <div id="nr-conds"></div>
+            <button class="btn sm on" onclick="addCondRow()">＋ 加一个条件</button>
+            <div class="exprline" id="nr-expr"></div>
+          </div>
+          <div class="addcol">
+            <div class="colhead">控制目标 <span class="note">可以同时控多个</span></div>
+            <div id="nr-tgts"></div>
+            <button class="btn sm on" onclick="addTgtRow()">＋ 加一个目标</button>
+          </div>
+        </div>
+        <div class="rowline" style="margin-top:12px">
+          <label>防抖 <input id="nr-int" type="number" value="10" style="width:72px"> 秒</label>
+          <span class="note">两次动作的最小间隔，防止在阈值附近来回跳</span>
+        </div>
+      </div>
+      <div id="nr-map" style="display:none">
+        <div class="rowline">
+          <label>映射字段 <select id="nr-key" onchange="mapPreview()"></select></label>
+          <label>目标 <select id="nr-light" onchange="mapPreview()"></select></label>
+        </div>
+        <div class="rowline">
+          <label>当值为 <input id="nr-inlo" type="number" value="0" oninput="mapPreview()"></label>
+          <label>时输出 <input id="nr-outlo" type="number" value="255" oninput="mapPreview()"></label>
+        </div>
+        <div class="rowline">
+          <label>当值为 <input id="nr-inhi" type="number" value="100" oninput="mapPreview()"></label>
+          <label>时输出 <input id="nr-outhi" type="number" value="0" oninput="mapPreview()"></label>
+          <span class="note" id="nr-dir"></span>
+        </div>
+        <div class="rowline">
+          <label>变化≥ <input id="nr-chg" type="number" value="5" style="width:62px"></label>
+          <label>冷却 <input id="nr-cool" type="number" value="3" style="width:62px"> 秒</label>
+        </div>
+        <div class="exprline" id="nr-preview">试算：—</div>
+      </div>
+      <div class="errbox" id="rule-err"></div>
+    </div>
+    <div class="dlgft">
+      <span class="bk">保存后立刻写进 config.yaml（旧配置自动备份）</span>
+      <button class="btn off" onclick="closeRuleDlg()">取消</button>
+      <button class="btn on" onclick="submitRule()">保存规则</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 设备配置小窗 ============ -->
+<div class="mask" id="cfgMask" onclick="if(event.target===this)closeCfg()">
+  <div class="dialog">
+    <div class="dlghd">
+      <b>⚙ 设备小设置</b>
+      <span class="hint">对应 config.yaml · 保存前自动备份 · 立刻热生效</span>
+      <button class="x" onclick="closeCfg()">×</button>
+    </div>
+    <div class="dlgbd">
+      <div class="rowline">
+        <label>串口 <input id="cfg-port" style="width:110px"></label>
+        <label>波特率 <input id="cfg-baud" style="width:90px"></label>
+        <label>采集周期 <input id="cfg-interval" style="width:70px"> 秒</label>
+        <label>状态巡检 <input id="cfg-heartbeat" style="width:80px"> 秒</label>
+      </div>
+      <div class="tblwrap">
+        <table class="cfgtbl">
+          <thead><tr>
+            <th>设备名</th><th>显示名</th><th>从站</th><th>功能码</th><th>地址</th>
+            <th>数量</th><th>除数</th><th>通道 key</th><th>32位</th><th>操作</th>
+          </tr></thead>
+          <tbody id="cfg-body"></tbody>
+        </table>
+      </div>
+      <div class="btnrow" style="margin-top:12px">
+        <button class="btn sm on" onclick="addDev()">➕ 加一台</button>
+        <span class="note">通道 key 用英文逗号分隔；32位=两寄存器拼一个数</span>
+      </div>
+      <div class="errbox" id="cfg-err"></div>
+    </div>
+    <div class="dlgft">
+      <span class="bk" id="cfg-backup">—</span>
+      <button class="btn off" onclick="restoreCfg()">↩ 恢复上一版</button>
+      <button class="btn off" onclick="closeCfg()">取消</button>
+      <button class="btn on" onclick="saveCfg()">保存生效</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   工具
+   ============================================================ */
+const KEY_CN = {temperature:'温度', humidity:'湿度', co2:'CO₂', light:'光照',
+                N:'氮', P:'磷', K:'钾'};
+const KIND_CN = {manual:'人工操作', linkage:'联动', config:'配置', status:'状态巡检'};
+const TONE = ['mint', 'lav', 'lemon', 'peach'];
+
+let ST = null, CFG = null, LOGS = [], _busy = false, _okAt = null;
+
+function el(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;',
+    '>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function num(v, d){ const n = Number(v); return Number.isFinite(n) ? n : (d || 0); }
+function keyName(k){ return KEY_CN[k] || k; }
+
+let _t;
+function toast(msg, bad){
+  const e = el('toast');
+  e.textContent = msg;
+  e.classList.toggle('bad', !!bad);
+  e.classList.add('show');
+  clearTimeout(_t);
+  _t = setTimeout(()=>e.classList.remove('show'), 2400);
+}
+
+async function jget(url){
+  const r = await fetch(url, {cache:'no-store'});
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function jpost(url, body){
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'},
+                              body: JSON.stringify(body || {})});
+  let j = null;
+  try{ j = await r.json(); }catch(e){ j = {ok:false, error:'HTTP ' + r.status}; }
+  if(!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+
+/* ============================================================
+   传感器便签（马卡龙色轮着来）
+   ============================================================ */
+function renderSensors(list){
+  const slot = el('sensor-slot');
+  if(!slot) return;
+  if(!list || !list.length){
+    slot.innerHTML = '<div class="card"><h2>🌸 环境小报</h2>'
+      + '<div class="note">还没有传感器，点右下「⚙ 小设置」加一台</div></div>';
+    return;
+  }
+  slot.innerHTML = list.map((s, i)=>{
+    const tone = TONE[i % TONE.length];
+    const vals = (s.values || []).map(v =>
+      '<div class="s-val"><span class="k">' + esc(keyName(v.ch)) + '</span>'
+      + '<span class="v">' + esc(v.value) + '</span>'
+      + '<span class="u">' + esc(v.unit) + '</span></div>').join('');
+    let body = '';
+    if(vals) body += '<div class="s-vals">' + vals + '</div>';
+    if(!s.ok && s.error){
+      body += '<div class="s-err">✕ ' + esc(s.error) + '</div>';
+    }else if(!s.values || !s.values.length){
+      body += '<div class="note" style="margin-top:10px">' + esc(s.note || '暂无数据') + '</div>';
+    }
+    if(s.frame) body += '<div class="s-frm">帧 ' + esc(s.frame) + '</div>';
+    return '<div class="card ' + tone + (s.ok ? '' : ' off') + '">'
+      + '<h2>' + esc(s.name)
+      + '<span class="addr">0x' + s.addr.toString(16).toUpperCase().padStart(2, '0') + '</span></h2>'
+      + body + '</div>';
+  }).join('');
+}
+
+/* ============================================================
+   执行器
+   ============================================================ */
+function renderDo(list){
+  let on = 0;
+  (list || []).forEach(d=>{
+    const row = el('do-' + d.ch), sw = el('sw-' + d.ch);
+    if(row){
+      row.classList.toggle('on', !!d.on);
+      const st = row.querySelector('.st');
+      if(st) st.textContent = d.on ? '运行中' : '已停止';
+    }
+    if(d.on) on++;
+    if(sw){
+      const cb = sw.querySelector('input');
+      if(cb && document.activeElement !== cb) cb.checked = !!d.on;
+    }
+  });
+  const sum = el('do-sum');
+  if(sum) sum.textContent = on + '/' + (list || []).length;
+  const p = el('pill-do');
+  if(p) p.classList.toggle('hot', on > 0);
+}
+
+/* ============================================================
+   心跳 / 灯带 / 日记
+   ============================================================ */
+function renderStatus(st){
+  const line = el('status-frame'), bits = el('status-bits');
+  if(!line || !bits) return;
+  const sf = st.status_frame;
+  if(!sf || !sf.rx){
+    line.textContent = '暂无心跳，等待应答…';
+    bits.innerHTML = '';
+    return;
+  }
+  line.innerHTML = '<b>RX</b> ' + esc(sf.rx)
+    + ' <span style="float:right;opacity:.6">@ ' + esc(sf.ts) + '</span>';
+  bits.innerHTML = (st.do || []).map(d =>
+    '<span class="bitpill ' + (d.on ? 'on' : '') + '">' + esc(d.name)
+    + ' ' + (d.on ? '1' : '0') + '</span>').join('');
+}
+
+const REG_DIRTY = new Set();
+function regInput(dev, ch, input){
+  const key = dev + '-' + ch;
+  REG_DIRTY.add(key);
+  const nEl = el('ri-' + key), rEl = el('rs-' + key);
+  if(input === nEl && rEl) rEl.value = input.value;
+  if(input === rEl && nEl) nEl.value = input.value;
+}
+
+function renderEnables(st){
+  const en = st.enables || {};
+  Object.keys(en).forEach(dev=>{
+    const e = el('en-' + dev);
+    if(!e) return;
+    e.textContent = en[dev] ? '已打开' : '已关闭';
+    e.style.color = en[dev] ? 'var(--ok)' : 'var(--dim)';
+  });
+}
+
+function renderRegValues(st){
+  const rv = st.reg_values || {};
+  Object.keys(rv).forEach(dev=>{
+    Object.keys(rv[dev] || {}).forEach(ch=>{
+      const key = dev + '-' + ch;
+      if(REG_DIRTY.has(key)) return;
+      const nEl = el('ri-' + key), rEl = el('rs-' + key);
+      const v = rv[dev][ch];
+      if(nEl && document.activeElement !== nEl) nEl.value = v;
+      if(rEl && document.activeElement !== rEl) rEl.value = v;
+    });
+  });
+}
+
+function renderLog(list){
+  LOGS = list || [];
+  const tl = el('log-timeline');
+  const cnt = el('log-count');
+  if(cnt) cnt.textContent = LOGS.length;
+  if(!tl) return;
+  if(!LOGS.length){
+    tl.innerHTML = '<div class="tl-item" style="color:var(--dim);font-size:12.5px">还没有记录哦~</div>';
+    return;
+  }
+  tl.innerHTML = LOGS.map(r=>{
+    const frm = (r.tx || r.rx)
+      ? '<div class="tl-frm"><b>TX</b> ' + esc(r.tx || '-') + '<br><b>RX</b> '
+        + esc(r.rx || '-') + '</div>' : '';
+    return '<div class="tl-item">'
+      + '<div class="tl-time">' + esc(r.date || '') + ' ' + esc(r.time) + '</div>'
+      + '<div class="tl-bub">'
+      + '<div class="tl-head">' + esc(r.action) + ' · ' + esc(r.target)
+      + '<span class="tl-tag ' + (r.ok ? 'ok' : 'bad') + '">'
+      + (r.ok ? '成功' : '失败') + '</span></div>'
+      + '<div class="tl-desc">' + esc(r.detail) + '</div>' + frm
+      + '</div></div>';
+  }).join('');
+}
+
+/* ============================================================
+   断线提示
+   ============================================================ */
+function setOffline(on){
+  const bar = el('offline-bar'), main = el('main');
+  const src = el('src'), dot = el('dot'), conn = el('conn');
+  if(on){
+    if(bar) bar.classList.add('show');
+    const t = el('offline-time');
+    if(t) t.textContent = _okAt ? '（最后一帧：' + _okAt + '）' : '（从未连上）';
+    if(main) main.classList.add('stale');
+    if(src){ src.textContent = '断开'; src.style.color = 'var(--bad)'; }
+    if(dot) dot.classList.remove('on');
+    if(conn) conn.textContent = '断开';
+  }else{
+    if(bar) bar.classList.remove('show');
+    if(main) main.classList.remove('stale');
+  }
+}
+
+/* ============================================================
+   刷新
+   ============================================================ */
+async function refresh(){
+  try{
+    ST = await jget('/api/status');
+  }catch(e){
+    setOffline(true);
+    return;
+  }
+  setOffline(false);
+  _okAt = new Date().toLocaleTimeString('zh-CN', {hour12:false});
+  try{
+    if(el('conn')) el('conn').textContent = ST.online ? '在线' : '离线';
+    if(el('dot')) el('dot').classList.toggle('on', !!ST.online);
+    if(el('ts')) el('ts').textContent = ST.ts || '--:--:--';
+    const src = el('src');
+    if(src){
+      if(ST.from_snapshot){ src.textContent = '历史快照'; src.style.color = 'var(--lemon-txt)'; }
+      else{ src.textContent = '实时'; src.style.color = 'var(--ok)'; }
+    }
+    renderSensors(ST.sensors || []);
+    renderDo(ST.do || []);
+    renderStatus(ST);
+    renderEnables(ST);
+    renderRegValues(ST);
+    renderLog(ST.log || []);
+    const s = ST.stats || {};
+    if(el('rounds')) el('rounds').textContent = s.rounds || 0;
+    if(el('okrounds')) el('okrounds').textContent = s.ok_rounds || 0;
+    if(el('stale')) el('stale').textContent = s.stale || 0;
+    if(el('crc')) el('crc').textContent = s.crc_err || 0;
+    if(el('tx')) el('tx').textContent = s.tx || 0;
+    if(el('rx')) el('rx').textContent = s.rx || 0;
+    syncChainLive();
+  }catch(e){
+    console.error('渲染出错:', e);
+  }
+}
+
+async function pollLoop(){
+  if(_busy){ setTimeout(pollLoop, 500); return; }
+  _busy = true;
+  try{ await refresh(); }
+  finally{ _busy = false; setTimeout(pollLoop, 1000); }
+}
+
+/* ============================================================
+   动作
+   ============================================================ */
+async function toggle(ch, cb){
+  const sw = el('sw-' + ch);
+  if(sw) sw.classList.add('busy');
+  const want = !!cb.checked;
+  try{
+    await jpost('/api/control', {ch: ch, on: want});
+    toast('DO' + ch + ' 已' + (want ? '开启' : '关闭'));
+  }catch(e){
+    cb.checked = !want;
+    toast('下发失败：' + e.message, true);
+  }finally{
+    if(sw) sw.classList.remove('busy');
+    refresh();
+  }
+}
+
+async function allSet(on){
+  const a = el('btn-all-on'), b = el('btn-all-off');
+  if(a) a.classList.add('busy');
+  if(b) b.classList.add('busy');
+  try{
+    const j = await jpost('/api/all', {on: !!on});
+    const states = (j.result && j.result.states) || {};
+    const vals = Object.values(states);
+    const hit = vals.filter(v => v === on).length;
+    toast('已全部' + (on ? '开启' : '关闭') + ' ' + hit + '/' + vals.length + ' 路');
+  }catch(e){
+    toast('批量指令失败：' + e.message, true);
+  }finally{
+    if(a) a.classList.remove('busy');
+    if(b) b.classList.remove('busy');
+    refresh();
+  }
+}
+
+async function sendReg(dev, ch){
+  const nEl = el('ri-' + dev + '-' + ch);
+  if(!nEl) return;
+  const v = Number(nEl.value);
+  if(!Number.isFinite(v)){ toast('请输入数字', true); return; }
+  try{
+    const j = await jpost('/api/register', {device: dev, channel: ch, value: v});
+    REG_DIRTY.delete(dev + '-' + ch);
+    const r = j.result || {};
+    toast((r.channel_name || ('通道' + ch)) + ' → ' + v + '（reg ' + r.reg + '）');
+  }catch(e){
+    toast('写入失败：' + e.message, true);
+  }finally{
+    refresh();
+  }
+}
+
+async function sendRegAll(dev, value){
+  try{
+    const j = await jpost('/api/register/all', {device: dev, value: value});
+    const r = j.result || {};
+    toast(dev + ' 全部通道 → ' + value + '（成功 ' + r.ok_channels + ' 路）');
+  }catch(e){
+    toast('批量写入失败：' + e.message, true);
+  }finally{
+    refresh();
+  }
+}
+
+async function setEnable(dev, on){
+  try{
+    await jpost('/api/register/enable', {device: dev, on: !!on});
+    toast(dev + ' 总开关已' + (on ? '打开' : '关闭'));
+  }catch(e){
+    toast('总开关失败：' + e.message, true);
+  }finally{
+    refresh();
+  }
+}
+
+async function reopenSerial(){
+  const b = el('btn-reopen');
+  if(b) b.classList.add('busy');
+  try{
+    const j = await jpost('/api/serial/reopen', {});
+    toast('串口已重连：' + (j.port || ''));
+  }catch(e){
+    toast('重连失败：' + e.message, true);
+  }finally{
+    if(b) b.classList.remove('busy');
+    refresh();
+  }
+}
+
+/* ============================================================
+   设备配置小窗
+   ============================================================ */
+let EDIT = null;
+
+function kindOfDev(d){
+  if(d.type === 'coil') return 'coil';
+  if(d.category === 'light' || (d.type === 'register' && d.controllable)) return 'light';
+  return 'sensor';
+}
+
+async function openCfg(){
+  try{
+    const j = await jget('/api/config');
+    CFG = j.config || CFG;
+    EDIT = JSON.parse(JSON.stringify(CFG.devices || []));
+    EDIT.forEach(d=>{ d._kind = kindOfDev(d); d._new = false; });
+    el('cfg-port').value = CFG.serial.port;
+    el('cfg-baud').value = CFG.serial.baudrate;
+    el('cfg-interval').value = CFG.serial.poll_interval;
+    el('cfg-heartbeat').value = CFG.status.heartbeat_seconds;
+    el('cfg-err').classList.remove('show');
+    el('cfg-err').textContent = '';
+    const bks = j.backups || [];
+    el('cfg-backup').textContent = bks.length ? ('最近备份：' + bks[0].time) : '暂无备份';
+    renderCfgRows();
+    el('cfgMask').classList.add('show');
+  }catch(e){
+    toast('读取配置失败：' + e.message, true);
+  }
+}
+function closeCfg(){ el('cfgMask').classList.remove('show'); }
+
+function renderCfgRows(){
+  const tb = el('cfg-body');
+  if(!tb) return;
+  if(!EDIT || !EDIT.length){
+    tb.innerHTML = '<tr><td colspan="10" style="color:var(--dim);text-align:center;'
+      + 'padding:18px">还没有设备</td></tr>';
+    return;
+  }
+  tb.innerHTML = EDIT.map((d, i)=>{
+    const k = d._kind || kindOfDev(d);
+    const fcs = (d.func_code || [3]).filter(x => x === 1 || x === 3 || x === 4);
+    const fc = fcs[0] || (k === 'coil' ? 1 : 3);
+    const fcSel = (k === 'coil')
+      ? '<option value="1" selected>1</option>'
+      : [3, 4].map(x => '<option value="' + x + '"' + (x === fc ? ' selected' : '')
+          + '>' + x + '</option>').join('');
+    const combSel = ['', 'hi_lo', 'lo_hi'].map(x =>
+      '<option value="' + x + '"' + ((d.combine || '') === x ? ' selected' : '') + '>'
+      + (x === '' ? '无' : (x === 'hi_lo' ? '高→低' : '低→高')) + '</option>').join('');
+    return '<tr>'
+      + '<td>' + (d._new
+          ? '<input data-i="' + i + '" data-f="device_name" value="' + esc(d.device_name)
+            + '" style="width:100px">'
+          : '<b>' + esc(d.device_name) + '</b>') + '</td>'
+      + '<td><input data-i="' + i + '" data-f="display_name" value="'
+        + esc(d.display_name || '') + '" style="width:100px"></td>'
+      + '<td><input data-i="' + i + '" data-f="slave_addr" value="' + num(d.slave_addr, 1)
+        + '" style="width:56px"></td>'
+      + '<td><select data-i="' + i + '" data-f="func0">' + fcSel + '</select></td>'
+      + '<td><input data-i="' + i + '" data-f="reg_addr" value="' + num(d.reg_addr)
+        + '" style="width:62px"></td>'
+      + '<td><input data-i="' + i + '" data-f="reg_count" value="' + num(d.reg_count, 1)
+        + '" style="width:56px"></td>'
+      + '<td><input data-i="' + i + '" data-f="scale" value="' + num(d.scale, 1)
+        + '" style="width:62px"></td>'
+      + '<td><input data-i="' + i + '" data-f="telemetry_key" value="'
+        + esc((d.telemetry_key || []).join(',')) + '" style="width:140px"></td>'
+      + '<td><select data-i="' + i + '" data-f="combine">' + combSel + '</select></td>'
+      + '<td><button class="btn sm del" onclick="delDev(' + i + ')">删</button></td>'
+      + '</tr>';
+  }).join('');
+}
+
+function syncCfgInputs(){
+  document.querySelectorAll('#cfg-body input, #cfg-body select').forEach(e=>{
+    const i = Number(e.dataset.i), f = e.dataset.f;
+    const d = EDIT && EDIT[i];
+    if(!d || !f) return;
+    const v = (e.value !== undefined ? String(e.value) : '').trim();
+    if(f === 'device_name'){ d.device_name = v; return; }
+    if(f === 'display_name'){ d.display_name = v; return; }
+    if(f === 'func0'){
+      const n = Number(v);
+      const cur = ((d.func_code || [3]).filter(x => x === 1 || x === 3 || x === 4))[0];
+      if(n !== cur){
+        if(n === 1){
+          d.type = 'coil'; d.func_code = [1, 5, 15];
+          d.controllable = true; d.category = 'actuator';
+        }else{
+          d.type = 'register'; d.func_code = [n];
+          if(d.category === 'actuator') d.category = 'sensor';
+        }
+      }
+      return;
+    }
+    if(f === 'combine'){ d.combine = v; return; }
+    if(f === 'telemetry_key'){
+      if(v) d.telemetry_key = v.split(',').map(s => s.trim()).filter(Boolean);
+      return;
+    }
+    if(f === 'slave_addr' || f === 'reg_addr' || f === 'reg_count'){ d[f] = Number(v); return; }
+    if(f === 'scale'){ d.scale = Number(v); return; }
+  });
+  (EDIT || []).forEach(d=>{
+    const n = Math.max(1, Number(d.reg_count) || 1);
+    const units = d.units || [];
+    d.units = Array.from({length:n}, (_, k) => units[k] || '');
+    if(d.type === 'coil'){
+      const dn = d.display_names || [];
+      d.display_names = Array.from({length:n}, (_, k) => dn[k] || ('通道' + (k + 1)));
+    }else{
+      delete d.display_names;
+    }
+    const keys = d.telemetry_key || [];
+    d.telemetry_key = Array.from({length:n}, (_, k) => keys[k] || ('v' + (k + 1)));
+  });
+}
+
+function addDev(){
+  syncCfgInputs();
+  let n = EDIT.length + 1, name = 'device' + n;
+  while(EDIT.some(d => d.device_name === name)){ n++; name = 'device' + n; }
+  EDIT.push({device_name: name, display_name: '新设备' + n, type: 'register',
+             slave_addr: 1, func_code: [3], reg_addr: 0, reg_count: 1, scale: 1,
+             controllable: false, category: 'sensor', readable: true,
+             combine: '', telemetry_key: ['v1'], units: [''], _new: true, _kind: 'sensor'});
+  renderCfgRows();
+  toast('已加一行，填好参数点「保存生效」');
+}
+
+function delDev(i){
+  const d = EDIT && EDIT[i];
+  if(!d) return;
+  if(!confirm('删除设备「' + (d.display_name || d.device_name) + '」？\n保存后才写进 config.yaml。')) return;
+  syncCfgInputs();
+  EDIT.splice(i, 1);
+  renderCfgRows();
+}
+
+async function saveCfg(){
+  const err = el('cfg-err');
+  err.classList.remove('show');
+  syncCfgInputs();
+  let cfg;
+  try{
+    const fresh = await jget('/api/config');
+    cfg = fresh.config;
+    cfg.serial = Object.assign({}, cfg.serial, {
+      port: el('cfg-port').value.trim(),
+      baudrate: Number(el('cfg-baud').value),
+      poll_interval: Number(el('cfg-interval').value)
+    });
+    cfg.status = Object.assign({}, cfg.status, {
+      heartbeat_seconds: Number(el('cfg-heartbeat').value)
+    });
+    cfg.devices = EDIT.map(d=>{
+      const o = {};
+      Object.keys(d).forEach(k=>{
+        if(k === '_kind' || k === '_new') return;
+        o[k] = d[k];
+      });
+      if(!o.device_name) throw new Error('有设备没填设备名');
+      return o;
+    });
+  }catch(e){
+    err.textContent = e.message;
+    err.classList.add('show');
+    return;
+  }
+  try{
+    await jpost('/api/config', {config: cfg});
+    toast('配置已保存并生效');
+    closeCfg();
+    setTimeout(()=>location.reload(), 500);
+  }catch(e){
+    err.textContent = e.message;
+    err.classList.add('show');
+  }
+}
+
+async function restoreCfg(){
+  if(!confirm('恢复最近一次备份的配置？\n（当前配置会先自动备份）')) return;
+  const err = el('cfg-err');
+  err.classList.remove('show');
+  try{
+    const j = await jpost('/api/config/restore', {});
+    toast('已恢复备份：' + (j.restored || ''));
+    closeCfg();
+    setTimeout(()=>location.reload(), 500);
+  }catch(e){
+    err.textContent = e.message;
+    err.classList.add('show');
+  }
+}
+
+/* ============================================================
+   规则链
+   ============================================================ */
+let META = null, RULES = [], CH = 'all', NR = null;
+
+function sensorDevs(){
+  return ((CFG && CFG.devices) || []).filter(d => d.type === 'register'
+    && d.category !== 'light' && d.readable !== false);
+}
+function devLabel(nm){
+  const d = ((CFG && CFG.devices) || []).find(x => x.device_name === nm);
+  return d ? d.display_name : (nm || '—');
+}
+function devOfKey(k){
+  const s = ((META && META.sources) || []).find(x => x.key === k);
+  return s ? s.device : '';
+}
+function unitOf(k){
+  const s = ((META && META.sources) || []).find(x => x.key === k);
+  return s ? (s.unit || '') : '';
+}
+function ruleSourceDev(r){
+  if(r.mode === 'map') return devOfKey((r.source_text || '').split(',')[0]);
+  const g = (r.groups || [])[0];
+  return g ? g.device : '';
+}
+function ruleKeys(r){
+  if(r.mode === 'map') return (r.source_text || '').split(',').filter(Boolean);
+  const out = [];
+  (r.groups || []).forEach(g => (g.keys || []).forEach(k=>{
+    if(out.indexOf(k) < 0) out.push(k);
+  }));
+  return out;
+}
+function rulesOfSensor(nm){ return RULES.filter(r => ruleSourceDev(r) === nm); }
+
+const OP_CN2 = {'>':'高于','>=':'不低于','<':'低于','<=':'不高于','==':'等于',
+                'outside':'不在区间内','inside':'在区间内'};
+
+async function loadMeta(){
+  try{
+    const c = await jget('/api/config');
+    CFG = c.config || CFG;
+  }catch(e){ /* 忽略 */ }
+  try{ META = await jget('/api/rules/meta'); }
+  catch(e){ META = {sources:[], targets:[], lights:[]}; }
+  try{
+    const j = await jget('/api/rules');
+    RULES = j.rules || [];
+  }catch(e){ RULES = []; }
+  renderChainSection();
+}
+
+function setChain(nm){ CH = nm; renderChainSection(); }
+
+function renderChainSection(){
+  const chips = el('chain-chips');
+  if(!chips) return;
+  const devs = sensorDevs();
+
+  let h = '<button class="chip ' + (CH === 'all' ? 'on' : '') + '" onclick="setChain(\'all\')">'
+        + '全部规则（' + RULES.length + '）</button>';
+  devs.forEach(d=>{
+    h += '<button class="chip ' + (CH === d.device_name ? 'on' : '') + '" onclick="setChain(\''
+       + esc(d.device_name) + '\')">' + esc(d.display_name) + '（'
+       + rulesOfSensor(d.device_name).length + '）</button>';
+  });
+  chips.innerHTML = h;
+
+  const ab = el('chain-auto');
+  if(ab){
+    const auto = ST ? (ST.auto_control !== false) : true;
+    let s = '<span class="lab">自动控制总开关</span>'
+      + '<label class="sw" id="sw-auto"><input type="checkbox" ' + (auto ? 'checked' : '')
+      + ' onchange="toggleAuto(this)"><span></span></label>'
+      + '<span class="note" style="font-weight:600">关掉 = 所有规则停手，'
+      + '并把规则打开的执行器收回关闭（你手动动过的不动）</span>';
+    if(CH !== 'all'){
+      const sa = (ST && ST.sensor_auto) || {};
+      const on = sa[CH] !== false;
+      s += '<span class="sep"></span><span class="lab">' + esc(devLabel(CH))
+         + ' 自动控制</span>'
+         + '<label class="sw ' + (auto ? '' : 'dis') + '" id="sw-sensor">'
+         + '<input type="checkbox" ' + (on ? 'checked' : '')
+         + ' onchange="toggleSensorAuto(this)"><span></span></label>';
+    }
+    ab.innerHTML = s;
+  }
+
+  const list = (CH === 'all') ? RULES.slice() : rulesOfSensor(CH);
+  const grid = el('chain-rules');
+  if(!grid) return;
+  if(!list.length){
+    grid.innerHTML = '<div class="note" style="padding:18px;text-align:center">'
+      + (CH === 'all' ? '还没有任何规则' : '这个传感器还没有规则，点右上「➕ 新建规则」')
+      + '</div>';
+  }else{
+    grid.innerHTML = list.map(r => ruleNoteHtml(r)).join('');
+  }
+  const nb = el('btn-new-rule');
+  if(nb) nb.style.display = (CH === 'all') ? 'none' : '';
+  syncRuleState();
+}
+
+function condHtml(t, rname, gi, kind, src, unit, noLabel){
+  if(!t) return '<span style="color:var(--dim)">—</span>';
+  const pre = noLabel ? '' : (esc(src) + ' ');
+  const st = 'style="width:4.2em"';
+  if(t.op === 'outside' || t.op === 'inside'){
+    const a = (kind === 'trigger') ? 'lo' : 'rlo';
+    const b = (kind === 'trigger') ? 'hi' : 'rhi';
+    return '<span class="cond">' + pre + esc(OP_CN2[t.op] || t.op)
+      + ' <input type="number" ' + st + ' data-r="' + rname + '" data-g="' + gi
+      + '" data-k="' + a + '" value="' + num(t.lo) + '">'
+      + '<span class="u">~</span>'
+      + '<input type="number" ' + st + ' data-r="' + rname + '" data-g="' + gi
+      + '" data-k="' + b + '" value="' + num(t.hi) + '">'
+      + '<span class="u">' + esc(unit) + '</span></span>';
+  }
+  const key = (kind === 'trigger') ? 'value' : 'rvalue';
+  return '<span class="cond">' + pre + esc(OP_CN2[t.op] || t.op)
+    + ' <input type="number" style="width:4.8em" data-r="' + rname + '" data-g="' + gi
+    + '" data-k="' + key + '" value="' + num(t.value) + '">'
+    + '<span class="u">' + esc(unit) + '</span></span>';
+}
+
+function ruleNoteHtml(r){
+  const isMap = r.mode === 'map';
+  const nm = esc(r.name);
+  let body = '';
+  if(isMap){
+    const k = (r.source_text || '').split(',')[0];
+    body += '<div class="rl"><span class="k">映射</span><span class="cond">'
+      + esc(keyName(k)) + ' = <input type="number" style="width:4.4em" data-r="' + nm
+      + '" data-k="in0" value="' + num(r.input && r.input[0]) + '"> 时输出 '
+      + '<input type="number" style="width:4.4em" data-r="' + nm
+      + '" data-k="out0" value="' + num(r.output && r.output[0]) + '"></span></div>'
+      + '<div class="rl"><span class="k"></span><span class="cond">'
+      + esc(keyName(k)) + ' = <input type="number" style="width:4.4em" data-r="' + nm
+      + '" data-k="in1" value="' + num(r.input && r.input[1]) + '"> 时输出 '
+      + '<input type="number" style="width:4.4em" data-r="' + nm
+      + '" data-k="out1" value="' + num(r.output && r.output[1]) + '"></span></div>';
+  }else{
+    (r.groups || []).forEach((g, gi)=>{
+      const joinTxt = (gi === 0) ? '若' : ((g.join === 'and') ? '且' : '或');
+      const negTag = g.neg ? '<span class="tag2">非</span>' : '';
+      body += '<div class="rl"><span class="k">' + joinTxt + '</span>' + negTag
+        + condHtml(g.trigger, nm, gi, 'trigger',
+                   (g.keys || []).map(keyName).join('/'), unitOf((g.keys || [])[0])) + '</div>';
+    });
+  }
+
+  let acts = '';
+  if(Array.isArray(r.targets) && r.targets.length){
+    acts = r.targets.map(t => (t.kind === 'coil')
+      ? ((t.on ? '打开 ' : '关闭 ') + esc(t.name || ('DO' + t.channel)))
+      : ('写 ' + esc(t.name || ('通道' + t.channel)) + ' = ' + num(t.value))).join('、');
+  }else{
+    acts = esc(r.action || r.target || '');
+  }
+  body += '<div class="rl"><span class="k">动作</span>'
+        + '<span style="color:var(--pink-deep);font-weight:700">' + acts + '</span></div>';
+
+  if(isMap){
+    body += '<div class="rl"><span class="k">参数</span><span class="cond">变化≥ '
+      + '<input type="number" style="width:3.8em" data-r="' + nm + '" data-k="chg" value="'
+      + num(r.change_threshold) + '"> 冷却 <input type="number" style="width:3.8em" data-r="'
+      + nm + '" data-k="cool" value="' + num(r.cooldown) + '"> 秒</span></div>';
+  }else{
+    let rels = '';
+    (r.groups || []).forEach((g, gi)=>{
+      const u = unitOf((g.keys || [])[0]);
+      rels += '<span class="cond" style="margin-right:12px">'
+        + (g.keys || []).map(keyName).join('/') + ' ';
+      rels += g.release ? condHtml(g.release, nm, gi, 'release', '', u, true) : '恢复正常';
+      rels += '</span>';
+    });
+    body += '<div class="rl"><span class="k">解除</span>' + rels + '</div>';
+    body += '<div class="rl"><span class="k">防抖</span><span class="cond">'
+      + '<input type="number" style="width:3.8em" data-r="' + nm + '" data-k="int" value="'
+      + num(r.min_interval) + '"> 秒</span></div>';
+  }
+
+  return '<div class="rule-note' + (r.enabled ? '' : ' off') + '">'
+    + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
+    + '<span class="rn">' + nm + '</span>'
+    + (isMap ? '<span class="tag2 blue">线性映射</span>' : '<span class="tag2">阈值开关</span>')
+    + '</div>' + body
+    + '<div class="rfoot">'
+    + '<span class="tag2" data-rstate="' + nm + '">—</span>'
+    + '<label class="sw" style="width:40px;height:22px">'
+    + '<input type="checkbox" ' + (r.enabled ? 'checked' : '')
+    + ' onchange="toggleRule(\'' + esc(r.name).replace(/'/g, "\\'") + '\', this)">'
+    + '<span></span></label>'
+    + '<span class="grow"></span>'
+    + '<button class="btn sm" onclick="testRule(\'' + esc(r.name).replace(/'/g, "\\'")
+    + '\')">测试</button>'
+    + '<button class="btn sm del" onclick="delRule(\'' + esc(r.name).replace(/'/g, "\\'")
+    + '\')">删除</button>'
+    + '</div></div>';
+}
+
+function syncRuleState(){
+  const rows = (ST && ST.rules) || [];
+  document.querySelectorAll('[data-rstate]').forEach(tag=>{
+    const nm = tag.dataset.rstate;
+    const row = rows.find(r => r.name === nm);
+    const active = row ? !!row.active : false;
+    const enabled = row ? row.enabled !== false : true;
+    tag.textContent = !enabled ? '已停用' : (active ? '已触发' : '待触发');
+    tag.classList.toggle('ok', enabled && active);
+    const card = tag.closest('.rule-note');
+    if(card){
+      card.classList.toggle('hit', enabled && active);
+      card.classList.toggle('off', !enabled);
+    }
+  });
+}
+
+function syncChainLive(){
+  if(!ST) return;
+  const auto = ST.auto_control !== false;
+  const swA = el('sw-auto');
+  if(swA){
+    const cb = swA.querySelector('input');
+    if(cb && document.activeElement !== cb) cb.checked = auto;
+  }
+  const swS = el('sw-sensor');
+  if(swS){
+    const sa = ST.sensor_auto || {};
+    const on = sa[CH] !== false;
+    const cb = swS.querySelector('input');
+    if(cb && document.activeElement !== cb) cb.checked = on;
+    swS.classList.toggle('dis', !auto);
+  }
+  syncRuleState();
+}
+
+/* ---------- 规则动作 ---------- */
+async function toggleAuto(cb){
+  const want = !!cb.checked;
+  try{
+    await jpost('/api/auto', {enabled: want});
+    toast('自动控制总开关已' + (want ? '开启' : '关闭'));
+  }catch(e){
+    cb.checked = !want;
+    toast('切换失败：' + e.message, true);
+  }finally{
+    refresh();
+  }
+}
+
+async function toggleSensorAuto(cb){
+  const want = !!cb.checked;
+  try{
+    await jpost('/api/sensor/auto', {device: CH, enabled: want});
+    toast('「' + devLabel(CH) + '」自动控制已' + (want ? '开启' : '关闭'));
+  }catch(e){
+    cb.checked = !want;
+    toast('切换失败：' + e.message, true);
+  }finally{
+    refresh();
+  }
+}
+
+async function toggleRule(name, cb){
+  const want = !!cb.checked;
+  try{
+    await jpost('/api/rule/toggle', {name: name, enabled: want});
+    toast('规则「' + name + '」已' + (want ? '启用' : '停用'));
+    await loadMeta();
+  }catch(e){
+    cb.checked = !want;
+    toast('切换失败：' + e.message, true);
+  }finally{
+    refresh();
+  }
+}
+
+async function testRule(name){
+  try{
+    const j = await jpost('/api/rules/test', {name: name});
+    const r = j.result || {};
+    toast(r.value !== undefined ? ('测试成功：输出 ' + r.value)
+      : ('测试成功：' + (r.targets || 1) + ' 个目标已下发'));
+  }catch(e){
+    toast('测试失败：' + e.message, true);
+  }finally{
+    refresh();
+  }
+}
+
+async function delRule(name){
+  if(!confirm('确定删除规则「' + name + '」吗？\n（会同时写回 config.yaml，旧配置自动备份）')) return;
+  try{
+    await jpost('/api/rules/delete', {name: name});
+    toast('已删除：' + name);
+    await loadMeta();
+  }catch(e){
+    toast('删除失败：' + e.message, true);
+  }
+}
+
+/* 把卡片里改过的数字写回 config.yaml */
+async function saveEdits(){
+  const list = (CH === 'all') ? RULES.slice() : rulesOfSensor(CH);
+  if(!list.length){ toast('这条链上还没有规则'); return; }
+  const payload = [];
+  list.forEach(r=>{
+    const nm = r.name;
+    const q = 'input[data-r="' + nm + '"]';
+    const get = (k, gi)=>{
+      const sel = q + (gi === undefined || gi === null ? '' : '[data-g="' + gi + '"]')
+                + '[data-k="' + k + '"]';
+      const e = document.querySelector(sel);
+      return e ? Number(e.value) : null;
+    };
+    if(r.mode === 'map'){
+      payload.push({name: nm, mode: 'map', enabled: r.enabled !== false,
+                    input: [get('in0'), get('in1')],
+                    output: [get('out0'), get('out1')],
+                    cooldown: get('cool'), change_threshold: get('chg')});
+      return;
+    }
+    const groups = (r.groups || []).map((g, gi)=>{
+      const trig = Object.assign({}, g.trigger);
+      const rel = g.release ? Object.assign({}, g.release) : null;
+      if(trig.op === 'outside' || trig.op === 'inside'){
+        const a = get('lo', gi), b = get('hi', gi);
+        if(a !== null) trig.lo = a;
+        if(b !== null) trig.hi = b;
+      }else{
+        const v = get('value', gi);
+        if(v !== null) trig.value = v;
+      }
+      if(rel){
+        if(rel.op === 'outside' || rel.op === 'inside'){
+          const a = get('rlo', gi), b = get('rhi', gi);
+          if(a !== null) rel.lo = a;
+          if(b !== null) rel.hi = b;
+        }else{
+          const v = get('rvalue', gi);
+          if(v !== null) rel.value = v;
+        }
+      }
+      return {trigger: trig, release: rel};
+    });
+    const iv = get('int');
+    payload.push({name: nm, enabled: r.enabled !== false,
+                  min_interval: (iv === null ? 10 : iv), groups: groups});
+  });
+  try{
+    await jpost('/api/rules', {rules: payload});
+    toast('已保存 ' + payload.length + ' 条规则的修改');
+    await loadMeta();
+  }catch(e){
+    toast('保存失败：' + e.message, true);
+  }
+}
+
+/* ============================================================
+   新建规则弹窗（条件 且/或/非 + 多目标）
+   ============================================================ */
+function defaultCond(key){
+  return {join:'or', neg:false, key:key || '', shape:'single',
+          tOp:'<', tVal:0, tLo:0, tHi:100, rOp:'>', rVal:0, rLo:0, rHi:100};
+}
+function defaultTgt(){
+  const lights = (META && META.lights) || [];
+  return {kind:'coil', coil:0, on:true,
+          reg: lights.length ? (lights[0].device + ':' + lights[0].channel) : ''};
+}
+function fieldOptionsHtml(sel){
+  const byDev = {};
+  ((META && META.sources) || []).forEach(s=>{
+    (byDev[s.device] = byDev[s.device] || []).push(s);
+  });
+  let h = '';
+  Object.keys(byDev).forEach(dev=>{
+    h += '<optgroup label="' + esc(devLabel(dev)) + '">';
+    byDev[dev].forEach(s=>{
+      h += '<option value="' + esc(s.key) + '"' + (s.key === sel ? ' selected' : '') + '>'
+        + esc(keyName(s.key)) + (s.unit ? '（' + esc(s.unit) + '）' : '') + '</option>';
+    });
+    h += '</optgroup>';
+  });
+  return h;
+}
+
+function condInputsHtml(c, i, w, label){
+  if(c.shape === 'range'){
+    const op = (w === 't') ? c.tOp : c.rOp;
+    const lo = (w === 't') ? c.tLo : c.rLo;
+    const hi = (w === 't') ? c.tHi : c.rHi;
+    const ops = (w === 't') ? [['outside','不在'],['inside','在']]
+                            : [['inside','在'],['outside','不在']];
+    return '<span class="cond">' + label + ' <select data-ci="' + i + '" data-cf="' + w
+      + 'Op">' + ops.map(o => '<option value="' + esc(o[0]) + '"'
+        + (op === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('')
+      + '</select>区间 <input type="number" style="width:3.8em" data-ci="' + i
+      + '" data-cf="' + w + 'Lo" value="' + lo + '" oninput="onNrInput()">'
+      + '<span class="u">~</span>'
+      + '<input type="number" style="width:3.8em" data-ci="' + i + '" data-cf="' + w
+      + 'Hi" value="' + hi + '" oninput="onNrInput()"></span>';
+  }
+  const op = (w === 't') ? c.tOp : c.rOp;
+  const v = (w === 't') ? c.tVal : c.rVal;
+  const ops = (w === 't')
+    ? [['<','低于'],['>','高于'],['<=','不高于'],['>=','不低于']]
+    : [['>','高于'],['<','低于'],['>=','不低于'],['<=','不高于']];
+  return '<span class="cond">' + label + ' <select data-ci="' + i + '" data-cf="' + w + 'Op">'
+    + ops.map(o => '<option value="' + esc(o[0]) + '"'
+      + (op === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('')
+    + '</select><input type="number" style="width:4.4em" data-ci="' + i + '" data-cf="' + w
+    + 'Val" value="' + v + '" oninput="onNrInput()"></span>';
+}
+
+function renderNrConds(){
+  const box = el('nr-conds');
+  if(!box || !NR) return;
+  box.innerHTML = NR.conds.map((c, i)=>{
+    const joinSel = (i === 0)
+      ? '<span class="jtag">若</span>'
+      : '<select data-ci="' + i + '" data-cf="join" onchange="onCondChange()">'
+        + '<option value="or"' + (c.join === 'or' ? ' selected' : '') + '>或</option>'
+        + '<option value="and"' + (c.join === 'and' ? ' selected' : '') + '>且</option>'
+        + '</select>';
+    return '<div class="crow">'
+      + joinSel
+      + '<select data-ci="' + i + '" data-cf="key" onchange="onCondChange()">'
+      + fieldOptionsHtml(c.key) + '</select>'
+      + '<label class="chk"><input type="checkbox" data-ci="' + i + '" data-cf="neg"'
+      + (c.neg ? ' checked' : '') + ' onchange="onCondChange()"> 非</label>'
+      + '<select data-ci="' + i + '" data-cf="shape" onchange="onCondChange()">'
+      + '<option value="single"' + (c.shape === 'single' ? ' selected' : '') + '>单个值</option>'
+      + '<option value="range"' + (c.shape === 'range' ? ' selected' : '') + '>区间</option>'
+      + '</select>'
+      + '<button class="btn sm del" style="margin-left:auto" onclick="delCondRow('
+      + i + ')">🗑</button>'
+      + '<div class="crow2">' + condInputsHtml(c, i, 't', '触发')
+      + ' ' + condInputsHtml(c, i, 'r', '解除') + '</div>'
+      + '</div>';
+  }).join('');
+  renderNrExpr();
+}
+
+function readNrConds(){
+  document.querySelectorAll('#nr-conds [data-ci]').forEach(e=>{
+    const i = Number(e.dataset.ci), f = e.dataset.cf;
+    const c = NR && NR.conds[i];
+    if(!c) return;
+    if(f === 'neg'){ c.neg = !!e.checked; return; }
+    if(f === 'join'){ c.join = e.value; return; }
+    if(f === 'key'){ c.key = e.value; return; }
+    if(f === 'shape'){ c.shape = e.value; return; }
+    const m = f.match(/^([tr])(Op|Val|Lo|Hi)$/);
+    if(!m) return;
+    if(m[2] === 'Op') c[m[1] + 'Op'] = e.value;
+    else c[m[1] + m[2]] = Number(e.value) || 0;
+  });
+}
+function onNrInput(){ readNrConds(); renderNrExpr(); }
+function onCondChange(){ readNrConds(); renderNrConds(); }
+function addCondRow(){
+  readNrConds();
+  NR.conds.push(defaultCond(NR.conds.length ? NR.conds[0].key : ''));
+  renderNrConds();
+}
+function delCondRow(i){
+  readNrConds();
+  NR.conds.splice(i, 1);
+  if(!NR.conds.length) NR.conds.push(defaultCond(''));
+  renderNrConds();
+}
+
+function condText(c){
+  const nm = keyName(c.key) + (c.neg ? '(非)' : '');
+  if(c.shape === 'range')
+    return nm + ' ' + (OP_CN2[c.tOp] || c.tOp) + ' ' + num(c.tLo) + '~' + num(c.tHi);
+  return nm + ' ' + (OP_CN2[c.tOp] || c.tOp) + ' ' + num(c.tVal);
+}
+
+function renderNrExpr(){
+  const box = el('nr-expr');
+  if(!box || !NR) return;
+  const blocks = [];
+  let cur = [];
+  NR.conds.forEach((c, i)=>{
+    if(i > 0 && c.join === 'or'){ blocks.push(cur); cur = []; }
+    cur.push(c);
+  });
+  if(cur.length) blocks.push(cur);
+  const txt = blocks.map(blk => (blk.length > 1)
+    ? '(' + blk.map(condText).join(' 且 ') + ')'
+    : condText(blk[0])).join('  或  ');
+  box.textContent = '表达式：' + (txt || '—');
+}
+
+function renderNrTgts(){
+  const box = el('nr-tgts');
+  if(!box || !NR) return;
+  if(!NR.tgts.length){
+    box.innerHTML = '<div class="note">至少要有 1 个目标</div>';
+    return;
+  }
+  box.innerHTML = NR.tgts.map((t, i)=>{
+    const kindSel = '<select data-ti="' + i + '" data-tf="kind" onchange="onTgtChange()">'
+      + '<option value="coil"' + (t.kind === 'coil' ? ' selected' : '') + '>线圈 DO</option>'
+      + '<option value="register"' + (t.kind === 'register' ? ' selected' : '') + '>寄存器</option>'
+      + '</select>';
+    let chSel = '';
+    if(t.kind === 'coil'){
+      const ctl = ((CFG && CFG.devices) || []).find(d => d.type === 'coil' && d.controllable);
+      if(ctl){
+        for(let k = 0; k < ctl.reg_count; k++){
+          const nm = (ctl.display_names && ctl.display_names[k]) ? ctl.display_names[k]
+                                                                 : ('DO' + k);
+          chSel += '<option value="' + k + '"' + (Number(t.coil) === k ? ' selected' : '')
+                 + '>' + esc(nm) + ' (DO' + k + ')</option>';
+        }
+      }
+    }else{
+      ((META && META.lights) || []).forEach(l=>{
+        const v = l.device + ':' + l.channel;
+        chSel += '<option value="' + esc(v) + '"' + (t.reg === v ? ' selected' : '')
+               + '>' + esc(l.name) + '</option>';
+      });
+    }
+    const actSel = '<select data-ti="' + i + '" data-tf="on" onchange="onTgtChange()">'
+      + '<option value="1"' + (t.on ? ' selected' : '') + '>'
+      + (t.kind === 'coil' ? '打开' : '写满值') + '</option>'
+      + '<option value="0"' + (t.on ? '' : ' selected') + '>'
+      + (t.kind === 'coil' ? '关闭' : '归零') + '</option></select>';
+    return '<div class="crow">' + kindSel
+      + '<select data-ti="' + i + '" data-tf="ch" onchange="onTgtChange()">' + chSel + '</select>'
+      + actSel
+      + '<button class="btn sm del" style="margin-left:auto" onclick="delTgtRow('
+      + i + ')">🗑</button></div>';
+  }).join('');
+}
+function readNrTgts(){
+  document.querySelectorAll('#nr-tgts [data-ti]').forEach(e=>{
+    const i = Number(e.dataset.ti), f = e.dataset.tf;
+    const t = NR && NR.tgts[i];
+    if(!t) return;
+    if(f === 'kind'){ t.kind = e.value; return; }
+    if(f === 'on'){ t.on = (e.value === '1'); return; }
+    if(f === 'ch'){
+      if(t.kind === 'coil') t.coil = Number(e.value) || 0;
+      else t.reg = e.value;
+    }
+  });
+}
+function onTgtChange(){ readNrTgts(); renderNrTgts(); }
+function addTgtRow(){
+  readNrTgts();
+  NR.tgts.push(defaultTgt());
+  renderNrTgts();
+}
+function delTgtRow(i){
+  readNrTgts();
+  NR.tgts.splice(i, 1);
+  renderNrTgts();
+}
+
+function openRuleDlg(){
+  if(CH === 'all'){ toast('先在上面选一个传感器，再建规则', true); return; }
+  const dev = ((CFG && CFG.devices) || []).find(d => d.device_name === CH);
+  const firstKey = (dev && dev.telemetry_key && dev.telemetry_key[0]) || '';
+  NR = {conds: [defaultCond(firstKey)], tgts: [defaultTgt()]};
+  el('nr-name').value = '';
+  el('nr-int').value = 10;
+  el('nr-mode').value = 'threshold';
+  el('rule-err').classList.remove('show');
+  el('rule-sub').textContent = '挂在「' + devLabel(CH) + '」下';
+  // 映射表单的字段/目标下拉
+  el('nr-key').innerHTML = fieldOptionsHtml(firstKey);
+  let lopt = '';
+  ((META && META.lights) || []).forEach(l=>{
+    lopt += '<option value="' + esc(l.device) + ':' + l.channel + '">' + esc(l.name) + '</option>';
+  });
+  el('nr-light').innerHTML = lopt;
+  renderNrConds();
+  renderNrTgts();
+  setRuleMode();
+  el('ruleMask').classList.add('show');
+}
+function closeRuleDlg(){ el('ruleMask').classList.remove('show'); }
+
+function setRuleMode(){
+  const map = el('nr-mode').value === 'map';
+  el('nr-threshold').style.display = map ? 'none' : '';
+  el('nr-map').style.display = map ? '' : 'none';
+  if(map) mapPreview();
+}
+
+function curSensorValue(){
+  const k = el('nr-key') ? el('nr-key').value : '';
+  const dev = devOfKey(k);
+  if(!dev || !ST) return null;
+  const item = (ST.sensors || []).find(s => s.key === dev);
+  if(!item || !item.ok) return null;
+  const v = (item.values || []).find(x => x.ch === k);
+  return v ? v.value : null;
+}
+
+function mapPreview(){
+  const inLo = num(el('nr-inlo').value), inHi = num(el('nr-inhi').value);
+  const outLo = num(el('nr-outlo').value), outHi = num(el('nr-outhi').value);
+  const d = el('nr-dir');
+  if(d) d.textContent = (inHi === inLo) ? '输入上下限不能相同'
+    : (outHi >= outLo ? '值越大 → 输出越大' : '值越大 → 输出越小');
+  const p = el('nr-preview');
+  if(!p) return;
+  if(inHi === inLo){ p.textContent = '试算：输入范围无效'; return; }
+  const v = curSensorValue();
+  if(v === null){ p.textContent = '试算：当前没有该字段的数据'; return; }
+  let ratio = (v - inLo) / (inHi - inLo);
+  ratio = Math.max(0, Math.min(1, ratio));
+  p.textContent = '试算：当前 ' + v + ' → 输出 ' + Math.round(outLo + ratio * (outHi - outLo));
+}
+
+async function submitRule(){
+  const err = el('rule-err');
+  err.classList.remove('show');
+  const mode = el('nr-mode').value;
+  if(mode === 'map') return submitMapRule();
+
+  readNrConds();
+  readNrTgts();
+  if(!NR.conds.length){ toast('至少加一个条件', true); return; }
+  if(!NR.tgts.length){ toast('至少加一个目标', true); return; }
+  for(let i = 0; i < NR.conds.length; i++){
+    const c = NR.conds[i];
+    if(!c.key){ toast('第 ' + (i + 1) + ' 个条件还没选字段', true); return; }
+    if(c.shape === 'range'){
+      if(num(c.tLo) >= num(c.tHi)){ toast('第 ' + (i + 1) + ' 个条件：触发区间下限要小于上限', true); return; }
+      if(num(c.rLo) >= num(c.rHi)){ toast('第 ' + (i + 1) + ' 个条件：解除区间下限要小于上限', true); return; }
+    }
+  }
+  const conditions = NR.conds.map((c, i)=>{
+    const o = {source_key: c.key, join: (i === 0 ? 'or' : c.join), neg: !!c.neg};
+    if(c.shape === 'range'){
+      o.trigger = {op: c.tOp, lo: num(c.tLo), hi: num(c.tHi)};
+      o.release = {op: c.rOp, lo: num(c.rLo), hi: num(c.rHi)};
+    }else{
+      o.trigger = {op: c.tOp, value: num(c.tVal)};
+      o.release = {op: c.rOp, value: num(c.rVal)};
+    }
+    return o;
+  });
+  const targets = [];
+  for(const t of NR.tgts){
+    if(t.kind === 'coil'){
+      targets.push({kind: 'coil', channel: num(t.coil), on: !!t.on});
+    }else{
+      const p = (t.reg || '').split(':');
+      if(p.length !== 2){ toast('有目标还没选寄存器通道', true); return; }
+      targets.push({kind: 'register', device: p[0], channel: Number(p[1]), on: !!t.on});
+    }
+  }
+  const payload = {conditions: conditions, targets: targets,
+                   min_interval: num(el('nr-int').value, 10)};
+  const nm = el('nr-name').value.trim();
+  if(nm) payload.name = nm;
+  try{
+    const j = await jpost('/api/rules/add', payload);
+    toast('已新增规则：' + j.name);
+    closeRuleDlg();
+    await loadMeta();
+  }catch(e){
+    err.textContent = e.message;
+    err.classList.add('show');
+  }
+}
+
+async function submitMapRule(){
+  const err = el('rule-err');
+  const p = (el('nr-light').value || '').split(':');
+  if(p.length !== 2){ toast('请选择映射目标', true); return; }
+  const inLo = num(el('nr-inlo').value), inHi = num(el('nr-inhi').value);
+  if(inHi <= inLo){ toast('"起"要小于"止"（值小的填第一行）', true); return; }
+  const payload = {
+    mode: 'map',
+    source_key: el('nr-key').value,
+    target: {device: p[0], channel: Number(p[1])},
+    input: [inLo, inHi],
+    output: [num(el('nr-outlo').value), num(el('nr-outhi').value)],
+    cooldown: num(el('nr-cool').value, 3),
+    change_threshold: num(el('nr-chg').value, 5)
+  };
+  const nm = el('nr-name').value.trim();
+  if(nm) payload.name = nm;
+  try{
+    const j = await jpost('/api/rules/add', payload);
+    toast('已新增映射规则：' + j.name);
+    closeRuleDlg();
+    await loadMeta();
+  }catch(e){
+    err.textContent = e.message;
+    err.classList.add('show');
+  }
+}
+
+/* ---------- 操作日记抽屉 ---------- */
+function openLog(){
+  const m = el('logMask'), d = el('logDrawer');
+  if(m) m.classList.add('show');
+  if(d) d.classList.add('show');
+  const b = el('btn-log');
+  if(b) b.classList.add('on');
+}
+function closeLog(){
+  const m = el('logMask'), d = el('logDrawer');
+  if(m) m.classList.remove('show');
+  if(d) d.classList.remove('show');
+  const b = el('btn-log');
+  if(b) b.classList.remove('on');
+}
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){ closeLog(); closeRuleDlg(); closeCfg(); }
+});
+
+/* ============================================================
+   Modbus TCP 监控（只读）
+   ============================================================ */
+const TCP_DEF = {
+  host: '10.201.73.77', port: 502, unit: 1, period: 2,
+  points: [
+    {name: '线圈 0', func: 1, addr: 0, count: 1},
+    {name: '线圈 1', func: 1, addr: 1, count: 1},
+    {name: '保持寄存器 2', func: 3, addr: 2, count: 1},
+    {name: '保持寄存器 3', func: 3, addr: 3, count: 1}
+  ]
+};
+let TCPCFG = null, TCPAUTO = false, TCPTIMER = null, TCPRES = null, TCPBUSY = false;
+
+function tcpInit(){
+  let saved = null;
+  try{ saved = JSON.parse(localStorage.getItem('gh_tcp') || 'null'); }catch(e){ saved = null; }
+  TCPCFG = Object.assign({}, JSON.parse(JSON.stringify(TCP_DEF)), saved || {});
+  if(!Array.isArray(TCPCFG.points) || !TCPCFG.points.length){
+    TCPCFG.points = JSON.parse(JSON.stringify(TCP_DEF.points));
+  }
+}
+function tcpPersist(){
+  try{ localStorage.setItem('gh_tcp', JSON.stringify(TCPCFG)); }catch(e){}
+}
+
+function tcpRender(){
+  if(!el('tcp-host') || !TCPCFG) return;
+  el('tcp-host').value = TCPCFG.host;
+  el('tcp-port').value = num(TCPCFG.port, 502);
+  el('tcp-unit').value = num(TCPCFG.unit, 1);
+  el('tcp-period').value = num(TCPCFG.period, 2);
+  tcpRows();
+  if(TCPRES) tcpPaint();
+}
+
+function tcpRows(){
+  const tb = el('tcp-rows');
+  if(!tb || !TCPCFG) return;
+  tb.innerHTML = TCPCFG.points.map((pt, i)=>{
+    const short = {1: '1 线圈', 3: '3 保持', 4: '4 输入'};
+    const fsel = [1, 3, 4].map(f => '<option value="' + f + '"'
+      + (Number(pt.func) === f ? ' selected' : '') + '>' + short[f] + '</option>').join('');
+    return '<tr>'
+      + '<td style="color:var(--dim)">' + (i + 1) + '</td>'
+      + '<td><input type="text" data-ti="' + i + '" data-tf="name" value="'
+      + esc(pt.name || '') + '"></td>'
+      + '<td><select data-ti="' + i + '" data-tf="func">' + fsel + '</select></td>'
+      + '<td><input type="number" data-ti="' + i + '" data-tf="addr" value="'
+      + num(pt.addr) + '"></td>'
+      + '<td><input type="number" data-ti="' + i + '" data-tf="count" value="'
+      + num(pt.count, 1) + '"></td>'
+      + '<td id="tcp-val-' + i + '" style="font-weight:800">—</td>'
+      + '<td id="tcp-rx-' + i + '" style="font:10.5px ui-monospace,Consolas,monospace;'
+      + 'color:var(--dim);word-break:break-all">—</td>'
+      + '<td><button class="btn sm on" onclick="tcpWrite(' + i + ')">写</button></td>'
+      + '</tr>';
+  }).join('');
+}
+
+function tcpReadCfg(){
+  if(el('tcp-host')) TCPCFG.host = el('tcp-host').value.trim();
+  if(el('tcp-port')) TCPCFG.port = num(el('tcp-port').value, 502);
+  if(el('tcp-unit')) TCPCFG.unit = num(el('tcp-unit').value, 1);
+  if(el('tcp-period')) TCPCFG.period = Math.max(1, num(el('tcp-period').value, 2));
+  document.querySelectorAll('#tcp-rows [data-ti]').forEach(e=>{
+    const i = Number(e.dataset.ti), f = e.dataset.tf;
+    const pt = TCPCFG.points[i];
+    if(!pt) return;
+    if(f === 'name') pt.name = e.value;
+    else if(f === 'func') pt.func = Number(e.value);
+    else if(f === 'addr') pt.addr = num(e.value);
+    else if(f === 'count') pt.count = Math.max(1, num(e.value, 1));
+  });
+  tcpPersist();
+}
+
+async function tcpRead(manual){
+  if(TCPBUSY && !manual) return;
+  TCPBUSY = true;
+  tcpReadCfg();
+  const st = el('tcp-status');
+  if(st && manual) st.textContent = '读取中…';
+  try{
+    // 不能用 jpost：点位级失败时后端返回 ok:false 但带 results，
+    // jpost 会当网络错误抛掉，逐点原因就丢了
+    const resp = await fetch('/api/tcp/read', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        host: TCPCFG.host, port: TCPCFG.port, unit: TCPCFG.unit, timeout: 2,
+        points: TCPCFG.points.map(p => ({func: p.func, addr: p.addr, count: p.count}))
+      })
+    });
+    let j = null;
+    try{ j = await resp.json(); }catch(e){ j = null; }
+    if(j && typeof j.ok !== 'undefined'){
+      TCPRES = j;
+    }else{
+      TCPRES = {ok: false, results: [], ms: 0,
+                error: 'HTTP ' + resp.status + '（接口异常，确认改完代码后重启过 python app.py）'};
+    }
+  }catch(e){
+    TCPRES = {ok: false, results: [], ms: 0, error: '网络错误：' + e.message};
+  }finally{
+    TCPBUSY = false;
+  }
+  tcpPaint();
+}
+
+function tcpPaint(){
+  const st = el('tcp-status');
+  const r = TCPRES || {};
+  const res = r.results || [];
+  const okN = res.filter(x => x.ok).length;
+  if(st){
+    if(r.ok){
+      st.textContent = '✔ ' + okN + '/' + res.length + ' 正常 · ' + (r.ms || 0) + ' ms';
+      st.style.color = '#1f9e5a';
+      st.style.background = '#e8fbef';
+      st.style.borderColor = '#a9e8c2';
+    }else{
+      st.textContent = '✘ ' + (r.error || ('失败 ' + (res.length - okN) + '/' + res.length));
+      st.style.color = '#d94861';
+      st.style.background = '#fff0f3';
+      st.style.borderColor = 'rgba(255,92,122,.5)';
+    }
+  }
+  if(!TCPCFG) return;
+  for(let i = 0; i < TCPCFG.points.length; i++){
+    const cell = el('tcp-val-' + i), rxC = el('tcp-rx-' + i);
+    const one = res.find(x => x.i === i);
+    if(cell){
+      if(one && one.ok){
+        cell.textContent = (one.func === 1 || one.func === 2)
+          ? ('位 ' + (one.bits || []).join(' '))
+          : ((one.values || []).join(' , '));
+        cell.style.color = '#2e9c8a';
+      }else{
+        cell.textContent = one ? (one.error || '失败') : '—';
+        cell.style.color = one ? '#d94861' : 'var(--dim)';
+      }
+    }
+    if(rxC) rxC.textContent = (one && one.rx) ? one.rx : '—';
+  }
+}
+
+function tcpStopAuto(){
+  if(TCPTIMER){ clearTimeout(TCPTIMER); TCPTIMER = null; }
+  TCPAUTO = false;
+  const b = el('tcp-auto');
+  if(b){ b.classList.remove('on'); b.textContent = '▶ 自动刷新'; }
+}
+
+/* 写一个点位（01 线圈 / 03 保持寄存器） */
+function tcpWrite(i){
+  if(!TCPCFG) return;
+  const pt = TCPCFG.points[i];
+  if(!pt) return;
+  if(pt.func !== 1 && pt.func !== 3){
+    toast('只有功能码 1（线圈）和 3（保持寄存器）能写', true);
+    return;
+  }
+  if(num(pt.count, 1) !== 1){
+    toast('只能写「数量 = 1」的单个点位', true);
+    return;
+  }
+  const tip = (pt.func === 1) ? '0 = 关，1 = 开' : '0 ~ 65535 的整数';
+  const v = prompt('把「' + (pt.name || ('点位' + (i + 1))) + '」写成多少？\n（' + tip + '）', '0');
+  if(v === null) return;
+  const val = Number(String(v).trim());
+  if(!Number.isFinite(val)){ toast('请输入数字', true); return; }
+  tcpSendWrite(i, val);
+}
+
+async function tcpSendWrite(i, val){
+  tcpReadCfg();
+  const pt = TCPCFG.points[i];
+  try{
+    await jpost('/api/tcp/write', {
+      host: TCPCFG.host, port: TCPCFG.port, unit: TCPCFG.unit,
+      func: pt.func, addr: pt.addr, value: val
+    });
+    toast('已写入「' + (pt.name || ('点位' + (i + 1))) + '」= ' + val);
+  }catch(e){
+    toast('写入失败：' + e.message, true);
+  }finally{
+    tcpRead(true);
+  }
+}
+
+function tcpToggleAuto(){
+  if(TCPAUTO){ tcpStopAuto(); return; }
+  TCPAUTO = true;
+  const b = el('tcp-auto');
+  if(b){ b.classList.add('on'); b.textContent = '⏸ 停止刷新'; }
+  tcpLoop();
+}
+
+function tcpLoop(){
+  if(!TCPAUTO) return;
+  tcpRead(false).finally(()=>{
+    if(TCPAUTO) TCPTIMER = setTimeout(tcpLoop, Math.max(1, num(TCPCFG.period, 2)) * 1000);
+  });
+}
+
+/* ============================================================
+   启动
+   ============================================================ */
+refresh();
+pollLoop();
+loadMeta();
+tcpInit();
+tcpRender();
+</script>
+</body>
+</html>

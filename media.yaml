@@ -1,0 +1,41 @@
+# 音视频监控配置（与设备台账 config.yaml 分开，避免网页保存配置时把注释写丢）
+#
+# 规则：监控必须由 admin 手动开启，autostart 固定 false，不允许开机自启。
+# 联调阶段用 ch2（视频文件循环，不占用摄像头），最后再切 ch1（真实摄像头）。
+
+ffmpeg: tools/ffmpeg/bin/ffmpeg.exe   # 留空则从 PATH 找
+live_dir: media/live                  # HLS 播放目录（delete_segments 只保留近 5 分钟）
+session_dir: media/session            # 本次会话的分片副本，停止监控时清理（录像从这里合成）
+snapshot_dir: media/snapshots         # 手动截图
+record_dir: media/recordings          # 合成后的 mp4 录像
+autostart: false                      # 固定 false：只有 admin 点「开始监控」才拉起 ffmpeg
+idle_stop_seconds: 600                # 无客户端拉流超过该时长自动停止（0 = 不自动停）
+segment_seconds: 1                    # HLS 分片时长（1s：分片越小延迟越低，代价是请求变多）
+list_size: 12                         # 播放列表保留片数（12 × 1s = 12 秒窗口，够多端起播）
+serve_segments: 4                     # 下发给播放器的 m3u8 只保留最后几片（App 端 AVPlayer 从列表头起播，列表越长延迟越大；网页 hls.js 已单独配低延迟不受影响）
+default_fps: 20
+default_size: 960x540
+default_bitrate: 1200k
+camera_index: 0                       # 被 dshow 通道占用的摄像头编号（启动前占用检测用）
+
+channels:
+  - id: ch1
+    name: 温室全景
+    type: opencv                       # opencv | dshow | file | rtsp
+    index: 0                           # OpenCV 摄像头编号
+    video: "HD Webcam"                 # 仅 dshow 用；保留便于排障
+    audio: "麦克风阵列 (Senary Audio)"  # 音频走 ffmpeg dshow（留空则静音补齐）
+    size: 1280x720
+    fps: 30                            # 期望值；实际按启动时实测帧率（720p 约 10fps）
+    bitrate: 1200k
+    enabled: true                      # 第 6 步起启用：真实摄像头
+
+  - id: ch2
+    name: 育苗区（联调演示源）
+    type: file
+    path: "D:/OpenCV/任务3_webapp/任务3_webapp/recordings/20261008_112101.mp4"
+    loop: true
+    size: 640x480
+    fps: 20
+    bitrate: 800k
+    enabled: false                     # 联调已完成，正式演示只留真实摄像头

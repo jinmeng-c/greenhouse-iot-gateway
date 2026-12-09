@@ -1,0 +1,34 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+libs/
+
+# ===== 运行时产物（不入库，首次运行自动生成）=====
+logs/*
+!logs/.keep
+config_backups/*
+!config_backups/.keep
+media/*
+!media/*/
+media/**/*
+!media/session/.keep
+!media/snapshots/.keep
+!media/live/.keep
+!media/recordings/.keep
+plate_db.json
+action_log.csv
+state_cache.json
+
+# ===== 大文件与私密数据 =====
+# 人脸识别模型（约 124 MB）与内置 ffmpeg（约 62 MB）不进仓库
+models/
+tools/ffmpeg/
+# 人脸库：真实人脸照片，绝对不能入库
+face_db/
+
+# ===== 其他 =====
+*.log
+.DS_Store
+Thumbs.db

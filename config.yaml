@@ -1,0 +1,471 @@
+auto_control: false
+devices:
+- device_name: controller
+  display_name: 采集控制器
+  type: coil
+  slave_addr: 1
+  protocol: serial
+  func_code:
+  - 1
+  - 5
+  - 15
+  reg_addr: 16
+  reg_count: 8
+  scale: 1.0
+  controllable: true
+  readable: true
+  category: actuator
+  combine: ''
+  telemetry_key:
+  - n_alarm
+  - p_alarm
+  - k_alarm
+  - fertilizer
+  - cylinder_co2
+  - fan
+  - th_alarm
+  - door_lock
+  units:
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  display_names:
+  - 氮报警灯
+  - 磷报警灯
+  - 钾报警灯
+  - 水肥一体机
+  - 二氧化碳钢瓶
+  - 风扇
+  - 温湿度报警灯
+  - 门锁
+- device_name: soil_th
+  display_name: 土壤温湿度
+  type: register
+  slave_addr: 2
+  protocol: serial
+  func_code:
+  - 3
+  reg_addr: 0
+  reg_count: 2
+  scale: 10.0
+  controllable: false
+  readable: true
+  category: sensor
+  combine: ''
+  telemetry_key:
+  - humidity
+  - temperature
+  units:
+  - '%RH'
+  - ℃
+  display_names:
+  - 土壤温湿度
+- device_name: NPK
+  display_name: 土壤氮磷钾
+  type: register
+  slave_addr: 3
+  protocol: serial
+  func_code:
+  - 3
+  reg_addr: 0
+  reg_count: 3
+  scale: 10.0
+  controllable: false
+  readable: true
+  category: sensor
+  combine: ''
+  telemetry_key:
+  - N
+  - P
+  - K
+  units:
+  - mg/kg
+  - mg/kg
+  - mg/kg
+  display_names:
+  - 土壤氮磷钾
+- device_name: CO2
+  display_name: 二氧化碳
+  type: register
+  slave_addr: 4
+  protocol: serial
+  func_code:
+  - 3
+  reg_addr: 0
+  reg_count: 1
+  scale: 1.0
+  controllable: false
+  readable: true
+  category: sensor
+  combine: ''
+  telemetry_key:
+  - co2
+  units:
+  - ppm
+  display_names:
+  - 二氧化碳
+- device_name: light_strip
+  display_name: 灯带
+  type: register
+  slave_addr: 5
+  protocol: serial
+  func_code:
+  - 3
+  - 6
+  reg_addr: 0
+  reg_count: 5
+  scale: 1.0
+  controllable: true
+  readable: false
+  category: light
+  write_func: 6
+  write_range:
+  - 0
+  - 255
+  write_channels:
+  - 红-1
+  - 红-2
+  - 蓝-1
+  - 蓝-2
+  - 白
+  enable_reg: 5
+  enable_value: 255
+  enable_always: true
+  combine: ''
+  telemetry_key:
+  - red1
+  - red2
+  - blue1
+  - blue2
+  - white
+  units:
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  display_names:
+  - 灯带
+- device_name: device6
+  display_name: 光照
+  type: register
+  slave_addr: 6
+  protocol: serial
+  func_code:
+  - 3
+  reg_addr: 0
+  reg_count: 2
+  scale: 1.0
+  controllable: false
+  readable: true
+  category: sensor
+  combine: hi_lo
+  telemetry_key:
+  - light
+  units:
+  - lux
+  display_names:
+  - 光照
+- device_name: deng1
+  display_name: 灯1
+  type: coil
+  slave_addr: 1
+  protocol: tcp
+  func_code:
+  - 1
+  - 5
+  - 15
+  reg_addr: 0
+  reg_count: 1
+  scale: 1.0
+  controllable: true
+  readable: true
+  ip: 127.0.0.1
+  port: 502
+  category: actuator
+  combine: ''
+  telemetry_key:
+  - light1
+  units:
+  - ''
+  display_names:
+  - 通道1
+door:
+  channel: 7
+  enabled: true
+  invert: false
+  pulse_seconds: 5.0
+  verify_window: 30
+  face_auto_unlock: true       # 人脸验证成功 → 自动开锁，1~2 秒后自动关回
+  face_unlock_seconds: 1.5     # 联动开锁保持时长（可配 1~2 秒）
+plant:
+  enabled: true
+  model: plant_vision/weights/best.pt
+  python: .venv\Scripts\python.exe
+  host: 127.0.0.1
+  port: 8765
+  timeout: 10.0
+  threshold: 0.5
+  light_device: light_strip
+  sample_dir: 'plant_vision/samples'
+  strategies:
+    squaring:
+      red1: 120
+      red2: 120
+      blue1: 120
+      blue2: 120
+      white: 80
+    blooming:
+      red1: 100
+      red2: 100
+      blue1: 180
+      blue2: 180
+      white: 60
+    fruiting:
+      red1: 200
+      red2: 200
+      blue1: 100
+      blue2: 100
+      white: 80
+    fructescence:
+      red1: 220
+      red2: 220
+      blue1: 60
+      blue2: 60
+      white: 100
+  stage_cn:
+    squaring: 抽芽期
+    blooming: 开花期
+    fruiting: 结果期
+    fructescence: 成熟期
+mqtt:
+  access_token: YOUR_THINGSBOARD_ACCESS_TOKEN
+  actuator_reports:
+  - name: alarm_light1
+    keys:
+    - n_alarm
+  - name: alarm_light2
+    keys:
+    - p_alarm
+  - name: alarm_light3
+    keys:
+    - k_alarm
+  - name: alarm_light4
+    keys:
+    - th_alarm
+  - name: fan
+    keys:
+    - fan
+  - name: fertilizer
+    keys:
+    - fertilizer
+  - name: cylinder_co2
+    keys:
+    - cylinder_co2
+  - name: door_lock
+    keys:
+    - door_lock
+  auth_mode: username
+  client_id: greenhouse-gateway
+  device_map:
+    device6: light
+  enabled: true
+  gateway_connect_topic: v1/gateway/connect
+  gateway_rpc_topic: v1/gateway/rpc
+  gateway_telemetry_topic: v1/gateway/telemetry
+  host: tb.nlecloud.com
+  keepalive: 60
+  key_style: prefixed
+  light_channels: []
+  mock: false
+  mode: gateway
+  only_devices:
+  - soil_th
+  - NPK
+  - light
+  password: ''
+  port: 1883
+  publish_interval: 5.0
+  qos: 0
+  register_reports:
+  - name: led_strip_lay2
+    device: light_strip
+  retain: false
+  rpc_ack_timeout: 0.6
+  rpc_request_topic: v1/devices/me/rpc/request/+
+  rpc_response_topic: v1/devices/me/rpc/response/
+  telemetry_topic: v1/devices/me/telemetry
+  username: ''
+rule_chain_sensors:
+- soil_th
+- NPK
+- CO2
+- device6
+rules:
+- name: DO4-co2联动
+  created_at: 2026-11-03 00:23
+  mode: threshold
+  enabled: true
+  groups:
+  - source: &id001
+      device: CO2
+      keys:
+      - co2
+      agg: first
+    trigger: &id002
+      op: <
+      value: 1000.0
+    release: &id003
+      op: '>'
+      value: 1001.0
+    join: or
+    neg: false
+  source: *id001
+  trigger: *id002
+  release: *id003
+  min_interval: 2.0
+  targets:
+  - kind: coil
+    device: controller
+    channel: 4
+    'on': true
+- name: DO6-humidity联动
+  created_at: 2026-11-03 09:50
+  mode: threshold
+  enabled: true
+  groups:
+  - source: &id004
+      device: soil_th
+      keys:
+      - humidity
+      agg: first
+    trigger: &id005
+      op: '>'
+      value: 90.0
+    release: &id006
+      op: <
+      value: 60.0
+    join: or
+    neg: false
+  - source:
+      device: soil_th
+      keys:
+      - temperature
+      agg: first
+    trigger:
+      op: <
+      value: 10.0
+    release:
+      op: '>'
+      value: 35.0
+    join: or
+    neg: false
+  source: *id004
+  trigger: *id005
+  release: *id006
+  min_interval: 2.0
+  targets:
+  - kind: coil
+    device: controller
+    channel: 6
+    'on': true
+  - kind: coil
+    device: controller
+    channel: 5
+    'on': true
+- name: DO3-N联动
+  created_at: 2026-11-03 09:55
+  mode: threshold
+  enabled: true
+  groups:
+  - source: &id007
+      device: NPK
+      keys:
+      - N
+      agg: first
+    trigger: &id008
+      op: <
+      value: 800.0
+    release: &id009
+      op: '>'
+      value: 801.0
+    join: or
+    neg: false
+  - source:
+      device: NPK
+      keys:
+      - P
+      agg: first
+    trigger:
+      op: <
+      value: 800.0
+    release:
+      op: '>'
+      value: 801.0
+    join: or
+    neg: false
+  - source:
+      device: NPK
+      keys:
+      - K
+      agg: first
+    trigger:
+      op: <
+      value: 800.0
+    release:
+      op: '>'
+      value: 801.0
+    join: or
+    neg: false
+  source: *id007
+  trigger: *id008
+  release: *id009
+  min_interval: 2.0
+  targets:
+  - kind: coil
+    device: controller
+    channel: 3
+    'on': true
+  - kind: coil
+    device: controller
+    channel: 0
+    'on': true
+- name: 红-1-light映射
+  created_at: 2026-11-12 00:41
+  mode: map
+  enabled: false
+  source:
+    device: device6
+    keys:
+    - light
+  input:
+  - 0.0
+  - 2500.0
+  output:
+  - 255
+  - 0
+  target:
+    kind: register
+    device: light_strip
+    channel: 0
+  cooldown: 1.0
+  change_threshold: 5
+sensor_auto:
+  soil_th: true
+  NPK: true
+  CO2: true
+  device6: true
+serial:
+  baudrate: 9600
+  poll_interval: 5.0
+  port: COM200
+  timeout: 0.8
+  tcp_timeout: 2.0
+status:
+  heartbeat_seconds: 300
+  log_on_change: true

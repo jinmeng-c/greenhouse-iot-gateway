@@ -1,0 +1,51 @@
+# 火龙果生长阶段识别 - 固定版本依赖
+# 解释器：Python 3.10.0（项目独立 venv：2026-11-12/pitaya-vision/work/.venv）
+# GPU：NVIDIA GeForce RTX 3050 Laptop 4GB / 驱动 610.88
+# 安装方式：torch/torchvision 由本地 cu121 wheel 安装；其余来自清华 PyPI 镜像
+#
+# 环境验证结果：
+#   torch 2.5.1+cu121
+#   torch.version.cuda = 12.1
+#   torch.cuda.is_available() = True
+#   device = NVIDIA GeForce RTX 3050 Laptop GPU
+#   ultralytics 8.4.211 / opencv-python 5.0.0.93 / numpy 2.2.6
+#
+# 复现提示：torch 2.5.1+cu121 与 torchvision 0.20.1+cu121 需从
+# https://mirrors.aliyun.com/pytorch-wheels/cu121/ 或
+# https://download.pytorch.org/whl/cu121 下载对应 cp310 win_amd64 wheel 后
+# 本地安装；其余依赖可直接 pip install -r 本文件（torch 行可先注释）。
+
+certifi==2026.10.23
+charset-normalizer==3.5.2
+contourpy==1.3.2
+cycler==0.12.1
+filelock==4.1.0
+fonttools==4.65.0
+fsspec==2026.9.0
+idna==3.20
+Jinja2==3.1.6
+kiwisolver==1.5.1
+MarkupSafe==3.0.4
+matplotlib==3.10.9
+mpmath==1.3.0
+networkx==3.4.2
+numpy==2.2.6
+nvidia-ml-py==13.615.71
+opencv-python==5.0.0.93
+packaging==26.3
+pillow==12.3.0
+polars==2.0.0
+polars-runtime-32==2.0.0
+psutil==7.2.2
+pyparsing==3.3.3
+python-dateutil==3.0.0
+requests==2.34.2
+six==1.17.0
+sympy==1.13.1
+torch==2.5.1+cu121
+torchvision==0.20.1+cu121
+typing_extensions==4.16.0
+tzdata==2026.6
+ultralytics==8.4.211
+ultralytics-thop==2.2.5
+urllib3==2.8.0

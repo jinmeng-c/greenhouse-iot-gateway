@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · 温室网关</title>
+<style>
+  /* 配色与 index_v2.html 保持同一套设计令牌 */
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1b222c; --panel3:#212a35;
+    --line:#2b3644; --line2:#3a4859;
+    --txt:#e6edf3; --txt2:#b9c6d3; --dim:#8b98a5;
+    --ok:#3fb950; --bad:#f85149; --badbg:rgba(248,81,73,.13);
+    --blue:#58a6ff; --bluebg:rgba(88,166,255,.12);
+    --r:12px; --r-sm:9px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100dvh; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(1200px 600px at 50% -10%, #1a2432 0%, var(--bg) 60%);
+    color:var(--txt);
+    font:14px/1.55 "Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .card{
+    width:366px; padding:32px 30px 26px; border-radius:var(--r);
+    background:var(--panel); border:1px solid var(--line);
+    box-shadow:0 20px 50px rgba(0,0,0,.45);
+  }
+  .logo{text-align:center; font-size:26px; margin-bottom:8px}
+  h1{font-size:17px; font-weight:700; text-align:center; margin:0 0 4px; letter-spacing:.4px}
+  .sub{font-size:12px; color:var(--dim); text-align:center; margin-bottom:24px}
+  label{display:block; font-size:12px; color:var(--txt2); margin:0 0 6px 2px}
+  input{
+    width:100%; padding:11px 12px; margin-bottom:15px; font-size:13.5px;
+    color:var(--txt); background:#1b2430; border:1px solid var(--line2);
+    border-radius:8px; outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus{border-color:var(--blue); box-shadow:0 0 0 3px rgba(88,166,255,.15)}
+  button{
+    width:100%; padding:11px; border:1px solid rgba(88,166,255,.45);
+    border-radius:8px; cursor:pointer; font-size:14px; font-weight:600;
+    font-family:inherit; color:var(--txt);
+    background:linear-gradient(180deg, rgba(88,166,255,.26), rgba(88,166,255,.14));
+    transition:.15s;
+  }
+  button:hover{border-color:var(--blue); background:linear-gradient(180deg, rgba(88,166,255,.36), rgba(88,166,255,.2))}
+  button:active{transform:translateY(1px)}
+  .err{
+    margin-bottom:14px; padding:9px 12px; border-radius:8px; font-size:12.5px;
+    color:#ffb4ae; background:var(--badbg); border:1px solid rgba(248,81,73,.32);
+  }
+  .tip{
+    margin-top:18px; padding-top:14px; border-top:1px dashed var(--line);
+    font-size:11.5px; line-height:1.7; color:var(--dim); text-align:center;
+  }
+  .tip b{color:var(--blue); font-weight:600}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">🌿</div>
+    <h1>温室环境网关</h1>
+    <div class="sub">请先登录，登录后还需人脸验证</div>
+
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+
+    <form method="post" action="/login" autocomplete="off">
+      <label>账号</label>
+      <input name="username" value="{{ username or 'admin' }}" autofocus>
+      <label>密码</label>
+      <input name="password" type="password" placeholder="请输入密码">
+      <button type="submit">登 录</button>
+    </form>
+
+    <div class="tip">
+      登录后<b>只有查看权限</b>；<br>
+      完成人脸验证才能下发指令和修改配置。
+    </div>
+  </div>
+</body>
+</html>

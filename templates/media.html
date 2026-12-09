@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>音视频监控 · 温室网关</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: linear-gradient(165deg, #0B3B36 0%, #10514A 100%);
+    color: #F0FBF7; min-height: 100vh;
+    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+  }
+  .topbar {
+    background: #082F2B; border-bottom: 1px solid #2A6E63;
+    padding: 13px 22px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .title { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .topbar .dot { width: 9px; height: 9px; border-radius: 50%; background: #4DD0C0; box-shadow: 0 0 8px #4DD0C0; }
+  .topbar .right { display: flex; align-items: center; gap: 16px; font-size: 13px; color: #BFE3D9; }
+  .topbar a { color: #4DD0C0; text-decoration: none; }
+  .topbar .home {
+    border: 1px solid #2A6E63; border-radius: 6px; padding: 6px 12px;
+    font-size: 12px; color: #F0FBF7; background: #134A43;
+  }
+  .topbar .home:hover { background: #2A6E63; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 18px; }
+
+  /* 会话条 */
+  .session {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: #134A43; border: 1px solid #2A6E63; border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .session .left { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .led { width: 9px; height: 9px; border-radius: 50%; background: #8FC0B4; }
+  .led.on { background: #3DDC97; box-shadow: 0 0 7px #3DDC97; animation: blink 1.6s infinite; }
+  .led.off { background: #FF7B72; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .session .meta { color: #8FC0B4; font-size: 12px; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font-family: inherit; padding: 8px 14px; font-size: 13px; cursor: pointer;
+    background: #1A5C53; color: #F0FBF7; border: 1px solid #2A6E63; border-radius: 7px;
+    transition: all .15s;
+  }
+  button:hover:not(:disabled) { background: #2A6E63; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.primary { background: #FF8A3D; border-color: #FF8A3D; color: #2A1200; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: #FFA15F; }
+  button.danger { background: #C0392B; border-color: #C0392B; color: #fff; }
+  button.danger:hover:not(:disabled) { background: #E74C3C; }
+  button.ghost { background: transparent; }
+
+  /* 主体 */
+  .grid { display: grid; grid-template-columns: 1fr 340px; gap: 16px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  .stage {
+    position: relative; background: #000; border: 1px solid #2A6E63;
+    border-radius: 10px; overflow: hidden; aspect-ratio: 16/9; min-height: 300px;
+  }
+  .stage video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+  .overlay {
+    position: absolute; top: 10px; left: 12px; display: flex; gap: 8px; align-items: center;
+    background: rgba(0,0,0,.55); padding: 4px 9px; border-radius: 5px; font-size: 12px;
+  }
+  .overlay .live { color: #3DDC97; font-weight: 600; letter-spacing: .5px; }
+  .overlay .rec { color: #FF7B72; font-weight: 600; display: none; }
+  .overlay .rec.show { display: inline; }
+  .hud-right {
+    position: absolute; top: 10px; right: 12px; background: rgba(0,0,0,.55);
+    padding: 4px 9px; border-radius: 5px; font-size: 12px; color: #BFE3D9;
+    font-variant-numeric: tabular-nums;
+  }
+  .placeholder {
+    position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px;
+    align-items: center; justify-content: center; color: #8FC0B4; font-size: 14px;
+    background: #041F1C; text-align: center; padding: 20px;
+  }
+  .placeholder.hidden { display: none; }
+  .placeholder .big { font-size: 15px; color: #F0FBF7; }
+  .placeholder .hint { font-size: 12px; color: #8FC0B4; max-width: 420px; line-height: 1.7; }
+
+  .panel {
+    background: #134A43; border: 1px solid #2A6E63; border-radius: 10px;
+    padding: 16px; display: flex; flex-direction: column; gap: 16px; height: fit-content;
+  }
+  .panel h3 {
+    font-size: 12px; color: #8FC0B4; letter-spacing: .6px; font-weight: 600;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+  .row .k { color: #8FC0B4; }
+  .row .v { font-variant-numeric: tabular-nums; }
+  .v.ok { color: #3DDC97; }
+  .v.bad { color: #FF7B72; }
+  .v.warn { color: #FFC857; }
+  .err {
+    margin-top: 6px; font-size: 11px; color: #FFB25E; background: #082F2B;
+    border: 1px solid #2A6E63; border-radius: 6px; padding: 8px; max-height: 76px;
+    overflow: auto; white-space: pre-wrap; word-break: break-all; display: none;
+  }
+  .err.show { display: block; }
+
+  .filelist { max-height: 210px; overflow: auto; border: 1px solid #2A6E63; border-radius: 7px; background: #082F2B; }
+  .fileitem {
+    padding: 8px 10px; border-bottom: 1px solid #1A5C53; font-size: 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .fileitem:last-child { border-bottom: none; }
+  .fileitem .name { color: #4DD0C0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fileitem .ops { display: flex; gap: 6px; flex-shrink: 0; }
+  .fileitem a { color: #BFE3D9; font-size: 11px; text-decoration: none; border: 1px solid #2A6E63; padding: 2px 7px; border-radius: 4px; }
+  .fileitem a:hover { border-color: #4DD0C0; }
+  .empty { padding: 14px; color: #8FC0B4; font-size: 12px; text-align: center; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 16px);
+    background: #1A5C53; border: 1px solid #2A6E63; color: #F0FBF7;
+    padding: 10px 18px; border-radius: 8px; font-size: 13px; opacity: 0;
+    transition: all .22s; pointer-events: none; z-index: 99; max-width: 80vw;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.err { border-color: #FF7B72; color: #FFB4AE; }
+  .foot { text-align: center; color: #8FC0B4; font-size: 11px; margin: 18px 0 8px; line-height: 1.8; }
+  .rec-timer { font-variant-numeric: tabular-nums; color: #FF7B72; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="title"><span class="dot"></span>音视频监控 · 温室全景</div>
+  <div class="right">
+    <span id="clock">--</span>
+    <a href="/" class="home">← 返回网关首页</a>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- 会话条：监控按需启停，只有 admin 能开 -->
+  <div class="session">
+    <div class="left">
+      <span class="led" id="led"></span>
+      <span id="sessionText">读取状态…</span>
+      <span class="meta" id="sessionMeta"></span>
+    </div>
+    <div class="btns">
+      <button class="primary" id="btnStart" onclick="startSession()">开始监控</button>
+      <button class="danger" id="btnStop" onclick="stopSession()">停止监控</button>
+      <button class="ghost" id="btnSound" onclick="toggleSound()">开启声音</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="stage">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="overlay">
+        <span class="live" id="liveTag">● LIVE</span>
+        <span class="rec" id="recTag">● REC</span>
+        <span id="chName"></span>
+        <span id="liveLat" title="播放器当前落后直播边缘的时间（hls.js 实测）"></span>
+      </div>
+      <div class="hud-right" id="hudRight">--</div>
+      <div class="placeholder" id="placeholder">
+        <div class="big" id="phTitle">监控未开启</div>
+        <div class="hint" id="phHint">
+          音视频监控采用「按需启停」：需要先完成人脸验证（管理员），再点上方「开始监控」。
+          停止后摄像头会立即释放，不会在后台常驻。
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div>
+        <h3>设备状态</h3>
+        <div class="row"><span class="k">画面</span><span class="v" id="stOnline">--</span></div>
+        <div class="row"><span class="k">分辨率 / 帧率</span><span class="v" id="stRes">--</span></div>
+        <div class="row"><span class="k">音频</span><span class="v" id="stAudio">--</span></div>
+        <div class="row"><span class="k">分片数</span><span class="v" id="stSeg">--</span></div>
+        <div class="row"><span class="k">运行时长</span><span class="v" id="stUp">--</span></div>
+        <div class="row"><span class="k">编码</span><span class="v">H.264 + AAC</span></div>
+        <div class="err" id="stErr"></div>
+      </div>
+
+      <div>
+        <h3>录像</h3>
+        <div class="btns">
+          <button id="btnRecStart" onclick="recordStart()">开始录像</button>
+          <button class="danger" id="btnRecStop" onclick="recordStop()">停止并保存</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <span class="k">录像时长</span><span class="v rec-timer" id="recTimer">00:00:00</span>
+        </div>
+        <div class="btns" style="margin-top:8px;">
+          <button onclick="saveSnapshot()">截图保存</button>
+          <button class="ghost" onclick="loadRecordings()">刷新列表</button>
+        </div>
+      </div>
+
+      <div>
+        <h3>录像文件</h3>
+        <div class="filelist" id="fileList"><div class="empty">暂无录像</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    一路源 · 多端观看：Web 与鸿蒙 App 拉取同一份 HLS 分片，服务端只编码一次。<br>
+    分片 {{ 2 }} 秒，正常起播 3~6 秒；停止监控会立即释放摄像头。
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/static/vendor/hls.min.js"></script>
+<script>
+const IS_ADMIN_AT_RENDER = {{ 'true' if is_admin else 'false' }};
+let IS_ADMIN = IS_ADMIN_AT_RENDER;   // 以后端每次轮询下发的 is_admin 为准
+let ROLE = "{{ role }}";
+const $ = id => document.getElementById(id);
+const video = $('video');
+let hls = null, attachedCh = '', recording = false, recStartAt = 0;
+let lastState = null, retryTimer = null, autoStarted = false;
+
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function fmtClock() {
+  const d = new Date();
+  $('clock').textContent = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+setInterval(fmtClock, 1000); fmtClock();
+
+function fmtDur(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  return [Math.floor(sec/3600), Math.floor(sec%3600/60), sec%60].map(pad).join(':');
+}
+
+let toastTimer = null;
+function toast(msg, isErr) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.toggle('err', !!isErr);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opts || {}));
+  let body = {};
+  try { body = await r.json(); } catch (e) {}
+  return { status: r.status, body };
+}
+
+function showPlaceholder(title, hint) {
+  $('phTitle').textContent = title;
+  if (hint) $('phHint').textContent = hint;
+  $('placeholder').classList.remove('hidden');
+}
+
+function detach() {
+  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  try { video.removeAttribute('src'); video.load(); } catch (e) {}
+  attachedCh = '';
+  $('liveTag').style.display = 'none';
+  $('hudRight').textContent = '--';
+}
+
+function attach(ch) {
+  if (attachedCh === ch && hls) return;
+  detach();
+  const url = `/api/media/hls/${ch}/index.m3u8`;
+  attachedCh = ch;
+  $('liveTag').style.display = 'inline';
+  if (window.Hls && Hls.isSupported()) {
+    // 低延迟：分片 1s + 只回看 1 片（起播 ≈ 1~2s）；落后超过 3 片就加速追上
+    hls = new Hls({
+      lowLatencyMode: true,
+      liveSyncDurationCount: 1,
+      liveMaxLatencyDurationCount: 3,
+      maxLiveSyncPlaybackRate: 1.5,
+      maxBufferLength: 3,
+      maxMaxBufferLength: 6,
+      backBufferLength: 4,
+      manifestLoadingMaxRetry: 3, fragLoadingMaxRetry: 4, manifestLoadingTimeOut: 8000
+    });
+    hls.loadSource(url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+    hls.on(Hls.Events.ERROR, (_e, data) => {
+      if (!data.fatal) return;
+      if (data.type === Hls.ErrorTypes.NETWORK_ERROR) { hls.startLoad(); }
+      else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); }
+      else { detach(); scheduleRetry(); }
+    });
+  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = url;
+    video.play().catch(() => {});
+  } else {
+    toast('当前浏览器不支持 HLS 播放', true);
+  }
+  video.addEventListener('playing', () => $('placeholder').classList.add('hidden'), { once: true });
+}
+
+function scheduleRetry() {
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => { refresh(true); }, 3000);
+}
+
+function fmtSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(0) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+function render(state) {
+  lastState = state;
+  // 身份以服务端每次轮询的返回为准：在别的标签/另一个页面刚完成人脸验证，
+  // 这里 3 秒内自动解锁；admin 到期或被退出登录，这里也会自动回到锁屏。
+  if (state && state.is_admin !== undefined) {
+    const was = IS_ADMIN;
+    IS_ADMIN = !!state.is_admin;
+    if (state.role) ROLE = state.role;
+    if (!was && IS_ADMIN) {
+      toast('已解锁管理员权限');
+      loadRecordings();
+    }
+  }
+  if (!IS_ADMIN) {
+    // 未通过人脸验证：不拉流、不给操作入口（观看与开启监控都必须是 admin）
+    detach();
+    recording = false;
+    $('recTag').classList.remove('show');
+    showPlaceholder('需要人脸验证',
+      '音视频监控仅对已通过人脸验证的管理员开放。请回网关首页完成人脸验证（验证通过后本页会自动解锁，无需刷新）。');
+    $('led').className = 'led off';
+    $('sessionText').textContent = '未授权（' + (ROLE || 'guest') + '）';
+    $('sessionMeta').textContent = '人脸验证通过后自动可用';
+    ['btnStart', 'btnStop', 'btnRecStart', 'btnRecStop', 'btnSound'].forEach(id => { $(id).disabled = true; });
+    $('btnStart').disabled = true;
+    $('stOnline').textContent = '--';
+    $('stRes').textContent = '--';
+    $('stAudio').textContent = '--';
+    $('stSeg').textContent = '--';
+    $('stUp').textContent = '--';
+    $('fileList').innerHTML = '<div class="empty">需要人脸验证</div>';
+    return;
+  }
+  const chs = state.channels || [];
+  const ch = chs.find(c => c.enabled) || chs[0] || {};
+  const running = !!state.running;
+  const online = !!ch.online;
+
+  $('led').className = 'led ' + (online ? 'on' : (running ? 'warn' : 'off'));
+  $('sessionText').textContent = running
+    ? (online ? '监控中' : '启动中…')
+    : '监控未开启';
+  $('sessionMeta').textContent = running
+    ? `${state.started_at || ''} 由 ${state.started_by || '-'} 开启`
+    : '已通过人脸验证，点「开始监控」拉起摄像头（按需启停）';
+  $('btnStart').disabled = running;
+  $('btnStop').disabled = !running;
+  $('btnSound').disabled = false;
+
+  $('chName').textContent = ch.name || '';
+  $('stOnline').textContent = online ? '在线' : (running ? '启动中' : '未开启');
+  $('stOnline').className = 'v ' + (online ? 'ok' : (running ? 'warn' : 'bad'));
+  $('stRes').textContent = `${ch.resolution || '--'} / ${ch.fps || '--'} fps`;
+  $('stAudio').textContent = ch.has_audio ? '有（AAC 44.1k）' : '无音频';
+  $('stAudio').className = 'v ' + (ch.has_audio ? 'ok' : 'warn');
+  $('stSeg').textContent = ch.segments != null ? ch.segments : '--';
+  $('stUp').textContent = ch.uptime ? fmtDur(ch.uptime) : '--';
+  $('hudRight').textContent = online ? `${ch.resolution || ''} ${ch.fps || ''}fps` : '--';
+
+  if (ch.last_error && (ch.state === 'failed' || !online)) {
+    $('stErr').textContent = ch.last_error;
+    $('stErr').classList.add('show');
+  } else {
+    $('stErr').classList.remove('show');
+  }
+
+  if (online) {
+    if (ch.name) $('phHint').textContent = '';
+    attach(ch.id);
+  } else {
+    detach();
+    showPlaceholder(running ? '画面启动中…' : '监控未开启',
+      '音视频监控采用「按需启停」：需要先完成人脸验证（管理员），再点「开始监控」。停止后摄像头立即释放，不在后台常驻。');
+  }
+
+  const recNow = !!ch.recording;
+  if (recNow && !recording) { recording = true; recStartAt = Date.now() - (ch.record_seconds || 0) * 1000; }
+  if (!recNow && recording) { recording = false; }
+  $('btnRecStart').disabled = !online || recording;
+  $('btnRecStop').disabled = !recording;
+  $('recTag').classList.toggle('show', recording);
+  // admin 进监控页 = 明确要看的意图：没在跑就自动拉起（只自动尝试一次，
+  // 用户手动点过「停止监控」后不会被轮询又拉起来）
+  autoStartIfNeeded();
+}
+
+function autoStartIfNeeded() {
+  if (!IS_ADMIN || autoStarted || !lastState || lastState.running) return;
+  autoStarted = true;
+  api('/api/media/start', { method: 'POST', body: '{}' }).then(({ status, body }) => {
+    if (status === 403) { toast('需要人脸验证', true); return; }
+    if (body.ok) {
+      toast(body.message || '监控已开启');
+      setTimeout(() => refresh(true), 500);
+    } else {
+      toast(body.message || body.error || '自动开启失败', true);
+    }
+  }).catch(() => {});
+}
+
+async function refresh(forceAttach) {
+  try {
+    const { body } = await api('/api/media/channels');
+    if (body && body.channels) render(body);
+    if (forceAttach && lastState && (lastState.channels || []).some(c => c.online)) {
+      const ch = lastState.channels.find(c => c.enabled) || lastState.channels[0];
+      if (ch) { detach(); attach(ch.id); }
+    }
+  } catch (e) {}
+}
+
+async function startSession() {
+  if (!IS_ADMIN) { toast('需要人脸验证：请回网关首页完成验证', true); return; }
+  const { status, body } = await api('/api/media/start', { method: 'POST', body: '{}' });
+  if (status === 403) {
+    toast('需要人脸验证：请回网关首页完成人脸验证后再开启监控', true);
+    return;
+  }
+  if (!body.ok) { toast(body.message || body.error || '开启失败', true); return; }
+  toast(body.message || '监控已开启');
+  setTimeout(() => refresh(true), 600);
+}
+
+async function stopSession() {
+  const { status, body } = await api('/api/media/stop', { method: 'POST', body: '{}' });
+  if (status === 403) { toast('需要人脸验证', true); return; }
+  toast(body.message || '监控已停止');
+  detach();
+  refresh();
+}
+
+function toggleSound() {
+  video.muted = !video.muted;
+  $('btnSound').textContent = video.muted ? '开启声音' : '关闭声音';
+  if (!video.muted) video.play().catch(() => {});
+}
+
+async function saveSnapshot() {
+  if (!IS_ADMIN) { toast('需要人脸验证', true); return; }
+  const ch = currentCh();
+  const { status, body } = await api('/api/media/snapshot/save', { method: 'POST', body: JSON.stringify({ ch }) });
+  if (status === 403) { toast('需要人脸验证', true); return; }
+  toast(body.ok ? ('截图已保存：' + body.file) : (body.message || '截图失败'), !body.ok);
+}
+
+function currentCh() {
+  const chs = (lastState && lastState.channels) || [];
+  const ch = chs.find(c => c.enabled) || chs[0];
+  return ch ? ch.id : '';
+}
+
+async function recordStart() {
+  if (!IS_ADMIN) { toast('需要人脸验证', true); return; }
+  const { status, body } = await api('/api/media/record/start', { method: 'POST', body: JSON.stringify({ ch: currentCh() }) });
+  if (status === 403) { toast('需要人脸验证', true); return; }
+  if (!body.ok) { toast(body.message || '开始录像失败', true); return; }
+  recording = true; recStartAt = Date.now();
+  $('btnRecStart').disabled = true; $('btnRecStop').disabled = false;
+  $('recTag').classList.add('show');
+  toast('开始录像');
+}
+
+async function recordStop() {
+  const { status, body } = await api('/api/media/record/stop', { method: 'POST', body: JSON.stringify({ ch: currentCh() }) });
+  if (status === 403) { toast('需要人脸验证', true); return; }
+  recording = false;
+  $('btnRecStop').disabled = true; $('btnRecStart').disabled = false;
+  $('recTag').classList.remove('show');
+  if (!body.ok) { toast(body.message || '录像失败', true); return; }
+  toast(`录像已保存：${body.file}（${body.seconds}s）`);
+  loadRecordings();
+}
+
+async function loadRecordings() {
+  if (!IS_ADMIN) return;
+  const { body } = await api('/api/media/recordings?ch=' + encodeURIComponent(currentCh()));
+  const items = (body && body.recordings) || [];
+  const box = $('fileList');
+  if (!items.length) { box.innerHTML = '<div class="empty">暂无录像</div>'; return; }
+  box.innerHTML = items.map(f => `
+    <div class="fileitem">
+      <span class="name" title="${f.name}">${f.name}</span>
+      <span class="ops">
+        <a href="/media/recordings/${encodeURIComponent(f.name)}" target="_blank">播放</a>
+        <a href="/media/recordings/${encodeURIComponent(f.name)}?download=1">下载</a>
+      </span>
+    </div>`).join('');
+}
+
+setInterval(() => {
+  if (recording) $('recTimer').textContent = fmtDur((Date.now() - recStartAt) / 1000);
+}, 1000);
+
+// 实时显示播放器落后直播边缘多少秒（hls.js 自己算的 latency）
+setInterval(() => {
+  const el = $('liveLat');
+  if (!el) return;
+  let lat = (hls && typeof hls.latency === 'number') ? hls.latency : NaN;
+  if (!isFinite(lat) || lat <= 0) {
+    const b = video.buffered;
+    lat = b.length ? Math.max(0, b.end(b.length - 1) - video.currentTime) : NaN;
+  }
+  el.textContent = (IS_ADMIN && isFinite(lat) && lat > 0) ? ('延迟 ' + lat.toFixed(1) + 's') : '';
+}, 1000);
+
+refresh();
+setInterval(() => refresh(false), 3000);
+if (IS_ADMIN) loadRecordings();
+</script>
+</body>
+</html>

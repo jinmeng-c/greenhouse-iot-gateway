@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>温室环境网关</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+
+<!-- ============ 人脸验证弹窗（登录后强制，5 秒不验证踢出） ============ -->
+<div class="facemask" id="facemask">
+  <div class="facecard">
+    <h3 id="face-title">🔒 需要人脸验证</h3>
+    <div class="fsub" id="face-sub">登录后只有查看权限，验证通过后才能下发指令、修改配置。</div>
+    <div class="fbig" id="face-count"></div>
+    <div class="fsub" id="face-msg" style="text-align:center">请正对摄像头</div>
+    <img id="face-img" style="display:none" alt="抓拍画面">
+    <div class="frow">
+      <button class="btn" id="face-start" onclick="faceStart()">立即验证</button>
+      <button class="btn" id="face-later" onclick="faceLater()">5 秒后验证</button>
+    </div>
+    <div id="face-enroll" style="display:none">
+      <input id="face-name" placeholder="录入新的人脸：输入姓名">
+      <div class="frow">
+        <button class="btn" onclick="faceEnroll()">抓拍 3 张并录入</button>
+      </div>
+    </div>
+    <div class="frow">
+      <button class="btn" id="face-close" onclick="faceClose()" style="display:none">关闭</button>
+    </div>
+  </div>
+</div>
+
+<header class="topbar">
+  <h1>🌱 温室网关</h1>
+  <span class="pill"><span id="dot" class="dot"></span><span id="conn">连接中…</span></span>
+  <span class="pill">串口 {{ port }} @ {{ baud }}</span>
+  <span class="pill">采集周期 {{ interval }} 秒</span>
+  <span class="pill" id="pill-do">执行器 <b id="do-sum">0/0</b></span>
+  <span class="pill">最后更新 <b id="ts">--:--:--</b></span>
+  <span class="pill" id="pill-src">数据源 <b id="src">--</b></span>
+  <button class="btn" id="btn-reopen" onclick="reopenSerial()">⟳ 串口重连</button>
+  <span class="spacer"></span>
+  <button class="btn" onclick="openMedia()" title="音视频监控（需人脸验证后才能观看）">📹 视频监控</button>
+  <button class="btn" onclick="openDrawer()">📋 操作记录</button>
+  <button class="btn" onclick="openCfg()">⚙ 设备配置</button>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side"></nav>
+  <main class="content" id="content">
+    <div class="emptybox">加载中…</div>
+  </main>
+</div>
+
+<div class="drawer" id="drawer" onclick="if(event.target===this)closeDrawer()">
+  <div class="sheet">
+    <div class="dhead">
+      <b style="font-size:13px">📋 操作记录</b>
+      <span style="font-size:11.5px;color:var(--dim)">最近 50 条 · 完整记录见 action_log.csv</span>
+      <button class="x" onclick="closeDrawer()">×</button>
+    </div>
+    <div class="logfilter" id="drawer-filter">
+      <button class="ftab on" data-f="all" onclick="setLogFilter('all')">全部</button>
+      <button class="ftab" data-f="manual" onclick="setLogFilter('manual')">人工操作</button>
+      <button class="ftab" data-f="linkage" onclick="setLogFilter('linkage')">联动</button>
+      <button class="ftab" data-f="config" onclick="setLogFilter('config')">配置</button>
+      <button class="ftab" data-f="status" onclick="setLogFilter('status')">状态巡检</button>
+    </div>
+    <div class="dbody" id="drawer-body"></div>
+  </div>
+</div>
+
+<!-- ============ 设备配置弹窗 ============ -->
+<div class="mask" id="cfgMask" onclick="if(event.target===this)closeCfg()">
+  <div class="dialog">
+    <div class="dhead">
+      <b style="font-size:13px">⚙ 设备配置</b>
+      <span class="hint">对应 config.yaml · 保存前自动备份旧配置 · 立刻热生效</span>
+      <button class="x" onclick="closeCfg()">×</button>
+    </div>
+    <div class="dbody">
+      <div class="formrow">
+        <span class="lab">串口</span><input id="cfg-port" style="width:120px">
+        <span class="lab">波特率</span><input id="cfg-baud" class="num" style="width:86px">
+        <span class="lab">采集周期</span><input id="cfg-interval" class="num-sm">秒
+        <span class="lab">状态巡检</span><input id="cfg-heartbeat" class="num">秒
+      </div>
+      <div class="cfgcards" id="cfg-body"></div>
+      <div class="formrow" style="margin-top:10px;margin-bottom:0">
+        <button class="btn sm" onclick="scanSlaves()">🔍 扫描从站</button>
+        <button class="btn sm on" onclick="addDev('sensor')">➕ 传感器</button>
+        <button class="btn sm on" onclick="addDev('coil')">➕ 线圈执行器</button>
+        <button class="btn sm on" onclick="addDev('light')">➕ 寄存器灯具</button>
+        <span style="font-size:11.5px;color:var(--dim)">
+          改「用途」会重置该设备的结构字段（功能码/写入范围等），非必要别动现有的；
+          通讯方式选「Modbus TCP」会多出 IP/端口两栏</span>
+      </div>
+      <div class="scanout" id="scan-out"></div>
+      <div class="errbox" id="cfg-err"></div>
+    </div>
+    <div class="dfoot">
+      <span class="hint" id="cfg-backup">—</span>
+      <button class="btn off" onclick="restoreCfg()">↩ 恢复上一版</button>
+      <button class="btn" onclick="closeCfg()">取消</button>
+      <button class="btn on" onclick="saveCfg()">保存并生效</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TCP 设备快速编辑弹窗（传感器/执行器卡片上的 ✏️） ============ -->
+<div class="mask" id="tcpMask" onclick="if(event.target===this)el('tcpMask').classList.remove('show')">
+  <div class="dialog" style="max-width:520px">
+    <div class="dhead">
+      <b style="font-size:13px">✏️ 编辑 TCP 设备</b>
+      <span class="hint" id="te-name">—</span>
+      <button class="x" onclick="el('tcpMask').classList.remove('show')">×</button>
+    </div>
+    <div class="dbody">
+      <div class="dc-grid" style="grid-template-columns:repeat(2,1fr)">
+        <label class="dc-f wide"><span>显示名</span><input id="te-disp"></label>
+        <label class="dc-f"><span>IP 地址</span><input id="te-ip" placeholder="如 10.201.73.77"></label>
+        <label class="dc-f"><span>端口</span><input id="te-port" class="num" placeholder="502"></label>
+        <label class="dc-f"><span>Unit / 从站</span><input id="te-unit" class="num-sm"></label>
+        <label class="dc-f" id="te-func-row"><span>读功能码</span>
+          <select id="te-func"><option value="3">3 保持寄存器</option>
+            <option value="4">4 输入寄存器</option></select></label>
+        <label class="dc-f"><span>寄存器起始地址</span><input id="te-addr" class="num"></label>
+        <label class="dc-f"><span>数量</span><input id="te-count" class="num-sm"></label>
+        <label class="dc-f"><span>换算除数</span><input id="te-scale" class="num"></label>
+        <label class="dc-f wide"><span>通道 key（逗号分隔）</span><input id="te-keys"></label>
+      </div>
+      <div class="errbox" id="te-err"></div>
+    </div>
+    <div class="dfoot">
+      <span class="hint">保存即写进 config.yaml 并热生效</span>
+      <button class="btn" onclick="el('tcpMask').classList.remove('show')">取消</button>
+      <button class="btn on" onclick="saveTcpEdit()">保存并生效</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+
+
+
+<script>window.APP_META = {version: "{{ app_version }}", started: "{{ started }}"};</script>
+<script src="/static/js/00-core.js"></script>
+<script src="/static/js/10-nav.js"></script>
+<script src="/static/js/20-views-sensors.js"></script>
+<script src="/static/js/30-views-rules.js"></script>
+<script src="/static/js/40-live.js"></script>
+<script src="/static/js/45-plate.js"></script>
+<script src="/static/js/46-door.js"></script>
+<script src="/static/js/50-boot.js"></script>
+<script src="/static/js/60-face.js"></script>
+</body>
+</html>

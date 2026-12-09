@@ -1,0 +1,9 @@
+username: admin
+password_sha256: '0000000000000000000000000000000000000000000000000000000000000000'
+grace_seconds: 5
+verify_window: 30
+threshold: 0.8
+camera_index: 0
+secret_key: 3e03910ffb3c68d801baa80d55496e67e86c84828db3ed2ba3d38cf00dcd8110
+session_ttl: 43200
+admin_ttl: 43200

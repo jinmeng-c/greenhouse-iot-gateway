@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>温室网关 · 一页速查</title>
+<style>
+  :root{
+    --ink:#1f2937; --sub:#5b6572; --line:#d8dee6;
+    --green:#1f6f4a; --green2:#e8f3ec; --red:#b42318; --code:#0f172a;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0 auto; padding:10px 14px; max-width:1180px; color:var(--ink);
+    font:11.5px/1.42 "Microsoft YaHei","Segoe UI",sans-serif; background:#fff;
+  }
+  .head{
+    display:flex; align-items:flex-end; justify-content:space-between;
+    border-bottom:3px solid var(--green); padding-bottom:4px; margin-bottom:7px;
+  }
+  .head h1{font-size:19px; margin:0; letter-spacing:.5px}
+  .head .ver{font-size:10.5px; color:var(--sub)}
+  .root{
+    background:var(--green2); border:1px solid #bcd9c7; border-radius:5px;
+    padding:4px 7px; margin-bottom:7px; font-size:11px;
+  }
+  .root b{color:var(--green)}
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .box{border:1px solid var(--line); border-radius:6px; padding:5px 8px; margin-bottom:7px; break-inside:avoid}
+  .box h2{font-size:12px; margin:0 0 3px; color:var(--green); display:flex; align-items:center; gap:5px}
+  .box h2 .n{
+    display:inline-flex; width:16px; height:16px; border-radius:50%;
+    background:var(--green); color:#fff; font-size:10px;
+    align-items:center; justify-content:center; flex:none;
+  }
+  ol,ul{margin:2px 0 0; padding-left:16px}
+  li{margin:1px 0}
+  code{
+    font-family:Consolas,"Courier New",monospace; background:#eef2f6;
+    padding:1px 3px; border-radius:3px; font-size:10.5px; color:#0b3d2c;
+  }
+  pre{
+    margin:2px 0 4px; padding:5px 6px; background:var(--code); color:#e6edf3;
+    border-radius:5px; font:10px/1.4 Consolas,"Courier New",monospace;
+    white-space:pre-wrap; word-break:break-all;
+  }
+  pre .c{color:#8ddb9d}
+  table{width:100%; border-collapse:collapse; font-size:10.5px; margin-top:1px}
+  th,td{border-bottom:1px solid var(--line); padding:2px 3px; text-align:left; vertical-align:top}
+  th{color:var(--sub); font-weight:600; background:#fafbfc}
+  .kv td:first-child{color:var(--sub); width:33%}
+  .warn{color:var(--red); font-weight:600}
+  .foot{margin-top:5px; padding-top:4px; border-top:1px dashed var(--line); color:var(--sub); font-size:10px; text-align:center}
+  @page{size:A4 portrait; margin:7mm}
+  @media print{
+    body{padding:0; font-size:10px; zoom:.78}
+    .box{page-break-inside:avoid}
+    pre{font-size:9px; line-height:1.32}
+    table{font-size:9.5px}
+  }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>温室网关 · 一页速查</h1>
+  <div class="ver">网关 v1.7.0　|　2026-12-07　|　详细步骤见《操作手册.md》</div>
+</div>
+
+<div class="root">
+  包根目录：<b>D:\GreenhouseProject\温室物联网交付包</b>（解压位置不同时，把下面所有路径整体替换）
+</div>
+
+<div class="cols">
+
+  <!-- 左列 -->
+  <div>
+    <div class="box">
+      <h2><span class="n">1</span>启动顺序（别跳步）</h2>
+      <ol>
+        <li><b>开仿真</b>：启动 Modbus 仿真平台 → 开“模拟实验” → 确认虚拟串口与 <code>config.yaml:466</code> 一致（原 COM200）。</li>
+        <li><b>（可选）开 MThings</b>：演示 <code>deng1</code> 时确认 <code>127.0.0.1:502</code> 可连。</li>
+        <li><b>清摄像头</b>：关微信/会议/相机/OBS，摄像头同时只能一个程序用。</li>
+        <li><b>起网关</b>：双击 <code>启动网关.bat</code> 或执行右侧命令，窗口别关。</li>
+        <li><b>开网页</b>：<code>http://127.0.0.1:8000</code> → <code>admin</code> / <code>greenhouse123</code> → 人脸验证。</li>
+        <li><b>连 App</b>：模拟器 <code>10.0.2.2:8000</code>；真机用电脑局域网 IP（长按 App 标题改）。</li>
+      </ol>
+    </div>
+
+    <div class="box">
+      <h2><span class="n">2</span>地址 / 账号 / 端口</h2>
+      <table class="kv">
+        <tr><td>网页</td><td><code>http://127.0.0.1:8000</code></td></tr>
+        <tr><td>模拟器访问</td><td><code>http://10.0.2.2:8000</code></td></tr>
+        <tr><td>真机访问</td><td><code>http://电脑局域网IP:8000</code>（<code>ipconfig</code> 查）</td></tr>
+        <tr><td>网页账号</td><td><code>admin</code> / <code>greenhouse123</code></td></tr>
+        <tr><td>植物识别</td><td><code>127.0.0.1:8765</code>（网关自动拉起）</td></tr>
+        <tr><td>串口</td><td><code>COM200</code> @ 9600 8N1</td></tr>
+        <tr><td>Modbus TCP</td><td><code>127.0.0.1:502</code></td></tr>
+        <tr><td>ThingsBoard</td><td><code>https://tb.nlecloud.com</code>　<code>user@example.com</code> / <code>n13800138001L</code></td></tr>
+        <tr><td>TB MQTT</td><td><code>tb.nlecloud.com:1883</code>，token 当用户名</td></tr>
+      </table>
+    </div>
+
+    <div class="box">
+      <h2><span class="n">3</span>红线（做了必出问题）</h2>
+      <ul>
+        <li><span class="warn">只开一个网关实例</span>：8000、COM200、登录状态都会打架。</li>
+        <li><span class="warn">一个 TB token 只开一条 MQTT</span>：同 token 第二个客户端互踢（rc=128）。</li>
+        <li><span class="warn">摄像头互斥</span>：人脸 / 车牌 / 监控不要同时开，代码是“人脸优先”。</li>
+        <li><span class="warn">不改 <code>device_name</code></span>：App 和 MQTT 靠它匹配，改名控制全失配。</li>
+        <li><span class="warn">.venv 不跨电脑复制</span>：到新电脑重新建。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 右列 -->
+  <div>
+    <div class="box">
+      <h2><span class="n">4</span>常用命令（PowerShell）</h2>
+      <pre><span class="c"># 首次：建环境 + 装依赖（也可双击 安装依赖.bat）</span>
+cd "D:\GreenhouseProject\温室物联网交付包\01_网关_greenhouse"
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r "..\04_依赖清单\网关_requirements.txt" -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+<span class="c"># 启动网关（也可双击 启动网关.bat）</span>
+.\.venv\Scripts\python.exe app.py --host 0.0.0.0
+
+<span class="c"># 打开网页 / 查本机 IP</span>
+start http://127.0.0.1:8000
+ipconfig
+
+<span class="c"># 首次录入人脸（人脸库为空时）</span>
+.\.venv\Scripts\python.exe face_auth.py --enroll 你的名字 --camera 0
+
+<span class="c"># 查麦克风设备名（填 media.yaml:27）</span>
+.\tools\ffmpeg\bin\ffmpeg.exe -list_devices true -f dshow -i dummy</pre>
+    </div>
+
+    <div class="box">
+      <h2><span class="n">5</span>排查命令 / 常见故障</h2>
+      <pre><span class="c"># 8000 是否被占用</span>
+netstat -ano | findstr :8000
+
+<span class="c"># 植物识别日志（出现 ready 才算好）</span>
+type ".\logs\plant_vision.log"
+
+<span class="c"># 改完 YAML 先做格式检查</span>
+.\.venv\Scripts\python.exe -c "import yaml,io; [yaml.safe_load(io.open(p,encoding='utf-8')) for p in ['config.yaml','auth.yaml','media.yaml']]; print('YAML OK')"</pre>
+      <table>
+        <tr><th>现象</th><th>处理</th></tr>
+        <tr><td>设备全“无有效应答”</td><td>仿真没开 / COM 口不对 / 起了两个网关</td></tr>
+        <tr><td>写操作 403 <code>need_face</code></td><td>人脸没过或 admin 过期，重新验证</td></tr>
+        <tr><td>人脸 503</td><td>摄像头被监控/车牌占用，先停监控</td></tr>
+        <tr><td>监控失败 / 黑屏</td><td>查摄像头编号、<code>media.yaml:27</code> 麦克风名；没麦克风写 <code>audio: ""</code></td></tr>
+        <tr><td>植物“服务不可用”</td><td>查 <code>config.yaml:208/209</code> 路径；等 30 秒；看日志</td></tr>
+        <tr><td>App 连不上</td><td>地址错 / 没加 <code>--host 0.0.0.0</code> / 防火墙没放行 8000</td></tr>
+        <tr><td>编译 <code>spawn java ENOENT</code></td><td>设 <code>JAVA_HOME</code> 并把 <code>jbr\bin</code> 加进 PATH</td></tr>
+        <tr><td>编译 <code>DEVECO_SDK_HOME</code></td><td>值是 <code>...\DevEco Studio\sdk</code></td></tr>
+      </table>
+    </div>
+
+    <div class="box">
+      <h2><span class="n">6</span>App 构建（DevEco 目录按实际改）</h2>
+      <pre>$env:DEVECO_SDK_HOME='D:\DevEco_Studio\DevEco Studio\sdk'
+$env:JAVA_HOME='D:\DevEco_Studio\DevEco Studio\jbr'
+$env:PATH='D:\DevEco_Studio\DevEco Studio\jbr\bin;' + $env:PATH
+cd "D:\GreenhouseProject\温室物联网交付包\02_鸿蒙App_GreenHouse"
+&amp; 'D:\DevEco_Studio\DevEco Studio\tools\hvigor\bin\hvigorw.bat' `
+  --mode module -p product=default -p module=entry@default assembleHap --no-daemon</pre>
+      <div style="font-size:10px;color:var(--sub)">真机安装请用 DevEco Studio 的 ▶ Run（自动签名）；命令行产出的是未签名 HAP。</div>
+    </div>
+  </div>
+</div>
+
+<div class="foot">先改路径再启动：config.yaml 208/209/215/466 · app.py 33 · auth.yaml 6 · media.yaml 19/25/27</div>
+
+</body>
+</html>
